@@ -1309,7 +1309,7 @@ function showDownloads() {
       <a class="download-link" href="downloads/dp-wow-macos.zip" download><span data-icon="download"></span><strong>macOS</strong><small>Apple silicon &amp; Intel · ZIP</small></a>
       <a class="download-link" href="downloads/dp-wow-windows-x64.zip" download><span data-icon="download"></span><strong>Windows</strong><small>x64 · ZIP</small></a>
       <a class="download-link" href="downloads/dp-wow-linux-amd64.deb" download><span data-icon="download"></span><strong>Linux</strong><small>Debian / Ubuntu x64 · DEB</small></a>
-      <a class="download-link" href="https://github.com/blueforesticarus/dp-wow" target="_blank" rel="noopener noreferrer" data-desktop-target="source"><span data-icon="file"></span><strong>Source code</strong><small>GitHub · Nix flake</small></a>
+      <a class="download-link" href="https://github.com/blueforesticarus/drawing_program_wow" target="_blank" rel="noopener noreferrer" data-desktop-target="source"><span data-icon="file"></span><strong>Source code</strong><small>GitHub · Nix flake</small></a>
     </div>
     <p class="note">Desktop builds are unsigned. Windows uses Microsoft Edge WebView2. Linux uses WebKitGTK 4.1.</p>
     <p id="download-status" class="note" role="status" hidden></p>`);

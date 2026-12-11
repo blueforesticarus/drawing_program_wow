@@ -84,7 +84,7 @@ func main() {
 		case "dp-wow-macos.zip", "dp-wow-windows-x64.zip", "dp-wow-linux-amd64.deb":
 			url = "https://pixel-desk-studio.surprisingspruce64.chatgpt.site/downloads/" + target
 		case "source":
-			url = "https://github.com/blueforesticarus/dp-wow"
+			url = "https://github.com/blueforesticarus/drawing_program_wow"
 		default:
 			http.NotFound(w, r)
 			return
