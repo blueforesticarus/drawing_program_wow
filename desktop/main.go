@@ -26,7 +26,7 @@ const listenAddress = "127.0.0.1:48737"
 func main() {
 	listener, err := net.Listen("tcp4", listenAddress)
 	if err != nil {
-		showError("Pixel Desk is already open, or its local port is in use.")
+		showError("drawing program wow is already open, or its local port is in use.")
 		return
 	}
 	defer listener.Close()
@@ -63,7 +63,7 @@ func main() {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
-		name, err := saveFile(r.URL.Query().Get("name"), http.MaxBytesReader(w, r.Body, 60<<20))
+		name, err := saveFile(r.URL.Query().Get("name"), http.MaxBytesReader(w, r.Body, 512<<20))
 		if err != nil {
 			http.Error(w, "Could not save file", http.StatusBadRequest)
 			return
@@ -113,7 +113,7 @@ func saveFile(name string, body io.Reader) (string, error) {
 	name = strings.Trim(name, " .")
 	ext := filepath.Ext(name)
 	switch strings.ToLower(ext) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".json":
+	case ".jpg", ".jpeg", ".gif", ".json":
 	default:
 		return "", errors.New("unsupported export type")
 	}

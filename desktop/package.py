@@ -43,7 +43,7 @@ def package(build, dist):
     license_file = build / "THIRD-PARTY-NOTICES.txt"
 
     mac_stage = stage / "mac"
-    app = mac_stage / "Pixel Desk.app" / "Contents"
+    app = mac_stage / "drawing program wow.app" / "Contents"
     (app / "MacOS").mkdir(parents=True, exist_ok=True)
     (app / "Resources").mkdir(exist_ok=True)
     universal_binary(build / "pixel-desk-darwin-amd64", build / "pixel-desk-darwin-arm64", app / "MacOS" / "PixelDesk")
@@ -52,35 +52,35 @@ def package(build, dist):
     (app / "Info.plist").write_text("""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Pixel Desk</string>
-<key>CFBundleDisplayName</key><string>Pixel Desk</string>
+<key>CFBundleName</key><string>drawing program wow</string>
+<key>CFBundleDisplayName</key><string>drawing program wow</string>
 <key>CFBundleIdentifier</key><string>studio.pixeldesk.desktop</string>
 <key>CFBundleExecutable</key><string>PixelDesk</string>
 <key>CFBundleIconFile</key><string>PixelDesk.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 """)
     (mac_stage / "Read me.txt").write_text(
-        "Pixel Desk for macOS 13 and later (Apple silicon and Intel).\n"
-        "Unzip and open Pixel Desk.app. macOS may flag this build because it is not notarized.\n"
+        "drawing program wow for macOS 13 and later (Apple silicon and Intel).\n"
+        "Unzip and open drawing program wow.app. macOS may flag this build because it is not notarized.\n"
     )
-    zip_package(mac_stage, downloads / "pixel-desk-macos.zip", "Pixel Desk.app", "Read me.txt")
+    zip_package(mac_stage, downloads / "dp-wow-macos.zip", "drawing program wow.app", "Read me.txt")
 
     win_stage = stage / "windows"
     win_stage.mkdir(exist_ok=True)
-    shutil.copyfile(build / "pixel-desk-windows-amd64", win_stage / "Pixel Desk.exe")
+    shutil.copyfile(build / "pixel-desk-windows-amd64", win_stage / "dp-wow.exe")
     shutil.copyfile(license_file, win_stage / license_file.name)
     (win_stage / "Read me.txt").write_text(
-        "Pixel Desk for Windows x64. Extract the ZIP and launch Pixel Desk.exe.\n"
+        "drawing program wow for Windows x64. Extract the ZIP and launch dp-wow.exe.\n"
         "Requires the Microsoft Edge WebView2 Evergreen Runtime.\n"
         "Official runtime download: https://developer.microsoft.com/microsoft-edge/webview2/\n"
     )
-    zip_package(win_stage, downloads / "pixel-desk-windows-x64.zip", "Pixel Desk.exe", "Read me.txt", license_file.name)
+    zip_package(win_stage, downloads / "dp-wow-windows-x64.zip", "dp-wow.exe", "Read me.txt", license_file.name)
 
     linux = stage / "linux"
     for directory in ["DEBIAN", "usr/bin", "usr/share/applications", "usr/share/icons/hicolor/scalable/apps", "usr/share/doc/pixel-desk"]:
@@ -90,7 +90,7 @@ def package(build, dist):
     shutil.copyfile(license_file, linux / "usr/share/doc/pixel-desk/copyright")
     (linux / "usr/share/applications/pixel-desk.desktop").write_text("""[Desktop Entry]
 Type=Application
-Name=Pixel Desk
+Name=drawing program wow
 Comment=Draw and edit images
 Exec=pixel-desk
 Icon=pixel-desk
@@ -98,18 +98,18 @@ Terminal=false
 Categories=Graphics;RasterGraphics;
 """)
     (linux / "DEBIAN/control").write_text("""Package: pixel-desk
-Version: 1.0.0
+Version: 2.0.0
 Section: graphics
 Priority: optional
 Architecture: amd64
-Maintainer: Pixel Desk
+Maintainer: drawing program wow
 Depends: libwebkit2gtk-4.1-0
-Description: Pixel Desk raster paint editor
+Description: drawing program wow raster paint editor
  A local drawing application with themes and a drawing library.
 """)
     for entry in [linux, *linux.rglob("*")]:
         entry.chmod(0o755 if entry.is_dir() or entry == linux / "usr/bin/pixel-desk" else 0o644)
-    subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(linux), str(downloads / "pixel-desk-linux-amd64.deb")], check=True)
+    subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(linux), str(downloads / "dp-wow-linux-amd64.deb")], check=True)
 
 
 def zip_package(directory, archive, *files):

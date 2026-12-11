@@ -19,7 +19,7 @@ func runWindow(url string) error {
 	for i, name := range libraries {
 		handle, err := purego.Dlopen(name, purego.RTLD_GLOBAL|purego.RTLD_NOW)
 		if err != nil {
-			return fmt.Errorf("Pixel Desk needs GTK 3 and WebKitGTK 4.1: %w", err)
+			return fmt.Errorf("drawing program wow needs GTK 3 and WebKitGTK 4.1: %w", err)
 		}
 		handles[i] = handle
 	}
@@ -28,6 +28,7 @@ func runWindow(url string) error {
 		gtkInit            func(uintptr, uintptr) int32
 		windowNew          func(int32) uintptr
 		setTitle           func(uintptr, string)
+		setIconName        func(uintptr, string)
 		setDefaultSize     func(uintptr, int32, int32)
 		containerAdd       func(uintptr, uintptr)
 		showAll            func(uintptr)
@@ -43,6 +44,7 @@ func runWindow(url string) error {
 	purego.RegisterLibFunc(&gtkInit, gtk, "gtk_init_check")
 	purego.RegisterLibFunc(&windowNew, gtk, "gtk_window_new")
 	purego.RegisterLibFunc(&setTitle, gtk, "gtk_window_set_title")
+	purego.RegisterLibFunc(&setIconName, gtk, "gtk_window_set_icon_name")
 	purego.RegisterLibFunc(&setDefaultSize, gtk, "gtk_window_set_default_size")
 	purego.RegisterLibFunc(&containerAdd, gtk, "gtk_container_add")
 	purego.RegisterLibFunc(&showAll, gtk, "gtk_widget_show_all")
@@ -57,7 +59,7 @@ func runWindow(url string) error {
 
 	setProgramName("pixel-desk")
 	if gtkInit(0, 0) == 0 {
-		return errors.New("Pixel Desk could not connect to the graphical desktop.")
+		return errors.New("drawing program wow could not connect to the graphical desktop.")
 	}
 	config, err := os.UserConfigDir()
 	if err != nil {
@@ -75,7 +77,8 @@ func runWindow(url string) error {
 		return errors.New("Could not start WebKitGTK.")
 	}
 	signalConnect(window, "destroy", purego.NewCallback(func(_, _ uintptr) { gtkQuit() }), 0, 0, 0)
-	setTitle(window, "Pixel Desk")
+	setTitle(window, "drawing program wow")
+	setIconName(window, "pixel-desk")
 	setDefaultSize(window, 1150, 780)
 	containerAdd(window, view)
 	loadURI(view, url)

@@ -1,0 +1,21 @@
+{
+  "RT_GROUP_ICON": {
+    "#101": { "0000": "dp-wow.png" }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": { "file_version": "2.0.0.0", "product_version": "2.0.0.0" },
+        "info": {
+          "0409": {
+            "FileDescription": "drawing program wow",
+            "FileVersion": "2.0.0",
+            "OriginalFilename": "dp-wow.exe",
+            "ProductName": "drawing program wow",
+            "ProductVersion": "2.0.0"
+          }
+        }
+      }
+    }
+  }
+}

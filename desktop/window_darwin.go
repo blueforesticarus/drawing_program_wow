@@ -29,7 +29,7 @@ func showError(message string) {
 	app := class("NSApplication").Send(sel("sharedApplication"))
 	app.Send(sel("setActivationPolicy:"), 0)
 	alert := class("NSAlert").Send(sel("new"))
-	alert.Send(sel("setMessageText:"), str("Pixel Desk"))
+	alert.Send(sel("setMessageText:"), str("drawing program wow"))
 	alert.Send(sel("setInformativeText:"), str(message))
 	alert.Send(sel("runModal"))
 }
@@ -77,7 +77,7 @@ func runWindow(url string) error {
 		return errors.New("Could not start the macOS WebKit view.")
 	}
 	view.Send(sel("setUIDelegate:"), delegate)
-	window.Send(sel("setTitle:"), str("Pixel Desk"))
+	window.Send(sel("setTitle:"), str("drawing program wow"))
 	window.Send(sel("setReleasedWhenClosed:"), false)
 	window.Send(sel("setContentView:"), view)
 	window.Send(sel("center"))
@@ -102,8 +102,8 @@ func installMenu(app objc.ID) {
 	addItem := func(menu objc.ID, title, action, shortcut string) {
 		menu.Send(sel("addItemWithTitle:action:keyEquivalent:"), str(title), sel(action), str(shortcut))
 	}
-	appMenu := newMenu("Pixel Desk")
-	addItem(appMenu, "Quit Pixel Desk", "terminate:", "q")
+	appMenu := newMenu("drawing program wow")
+	addItem(appMenu, "Quit drawing program wow", "terminate:", "q")
 	editMenu := newMenu("Edit")
 	addItem(editMenu, "Cut", "cut:", "x")
 	addItem(editMenu, "Copy", "copy:", "c")
