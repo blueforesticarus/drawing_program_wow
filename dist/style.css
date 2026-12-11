@@ -229,6 +229,9 @@ input.inline-name[type=text] { min-height: 22px; width: min(21ch, 100%); min-wid
 .speed-popover { display: none; position: absolute; left: -2px; bottom: 100%; padding: 4px 6px; z-index: 9; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 3px 12px #291d4630; white-space: nowrap; font-size: .75rem; }
 .play-group:hover .speed-popover, .play-group:focus-within .speed-popover { display: grid; gap: 3px; }
 #frame-speed { width: 6ch; }
+.fps-controls { display: flex; align-items: center; gap: 3px; }
+.fps-controls .icon-button { min-width: 21px; height: 21px; border: 1px solid var(--border); }
+.fps-controls .icon-button [data-icon] { width: 14px; height: 14px; }
 .frame-strip { display: flex; align-items: start; min-width: 0; overflow: auto hidden; padding: 0 2px; background: var(--workspace); scrollbar-width: thin; scrollbar-color: var(--grid) transparent; }
 .frame-slot { flex: 0 0 25px; height: 100%; min-height: 17px; padding: 1px 0 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; border: 1px solid transparent; color: var(--muted); font: 10px/8px var(--mono-font); }
 .frame-slot[aria-current=true] { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
@@ -288,11 +291,18 @@ input.inline-name[type=text] { min-height: 22px; width: min(21ch, 100%); min-wid
 .text-format-setting label { margin: 0; }
 #text-size { width: 4ch; min-width: 0; padding-inline: 1px; appearance: textfield; text-align: center; }
 #text-size::-webkit-inner-spin-button { appearance: none; }
-#choose-font { display: block; min-width: 0; min-height: 23px; padding: 2px 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: left; white-space: nowrap; }
+.text-font-setting { min-width: 0; width: 100%; }
+.text-font-heading { display: flex; min-height: 18px; align-items: center; gap: 5px; }
+.text-font-heading label { margin: 0; }
+#choose-font { width: 17px; min-width: 17px; height: 17px; border: 1px solid var(--border); background: var(--surface); }
+#choose-font [data-icon] { width: 13px; height: 13px; }
+#text-font { display: block; width: 100%; field-sizing: fixed; min-width: 0; min-height: 21px; margin-top: 2px; font-size: 11px; }
 .text-style-setting button { min-width: 23px; height: 22px; border: 1px solid var(--border); background: var(--surface); }
 .text-style-setting button[aria-pressed=true] { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent); }
 .text-style-setting [data-icon] { width: 14px; height: 14px; }
 .compact-tools #text-settings { display: flex; align-items: center; flex-wrap: wrap; }
+.compact-tools .text-font-setting { display: flex; align-items: center; gap: 4px; width: auto; max-width: 100%; }
+.compact-tools #text-font { width: 100px; max-width: 100%; margin: 0; }
 #text-preview { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 #text-preview text { white-space: pre; }
 #text-box { position: absolute; z-index: 3; outline: 1px dashed var(--accent); transform-origin: center center; }
@@ -300,8 +310,8 @@ input.inline-name[type=text] { min-height: 22px; width: min(21ch, 100%); min-wid
 #canvas-text::selection { background: #a98fe05c; color: transparent; }
 #text-box button { position: absolute; display: grid; place-items: center; min-width: 16px; width: 16px; height: 16px; padding: 0; border: 1px solid var(--accent); background: var(--surface); color: var(--accent-ink); touch-action: none; }
 #text-box button [data-icon] { width: 13px; height: 13px; }
-#text-box button[data-text-handle=move] { left: -1px; top: -17px; cursor: move; }
-#text-box button[data-text-handle=rotate] { right: -1px; top: -17px; cursor: grab; }
+#text-box button[data-text-handle=move] { left: -17px; top: -17px; cursor: move; }
+#text-box button[data-text-handle=rotate] { right: -17px; top: -17px; cursor: grab; }
 #text-box button[data-text-handle=resize] { right: -17px; bottom: -1px; cursor: nwse-resize; }
 #text-box .text-apply { right: 16px; bottom: -17px; }
 #text-box .text-cancel { right: -1px; bottom: -17px; }

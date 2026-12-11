@@ -28,6 +28,7 @@ const icons = {
   local: '<path d="M2 2h20v2H2zm0 14h20v2H2zM2 4h2v12H2zm18 0h2v12h-2zm-9 14h2v2h-2zm-3 2h8v2H8z"/>',
   plus: '<path d="M13 11h7v2h-7v7h-2v-7H4v-2h7V4h2v7Z"/>',
   minus: '<path d="M4 11h16v2H4z"/>',
+  clear: '<path d="M2 2h20v20H2zM4 4v16h16V4zM7 7h2v2H7zm2 2h2v2H9zm2 2h2v2h-2zm2 2h2v2h-2zm2 2h2v2h-2zm0-8h2v2h-2zm-2 2h2v2h-2zm-4 4h2v2H9zm-2 2h2v2H7z" fill-rule="evenodd"/>',
   close: '<path d="M6 20H4v-2h2v2Zm14-2h2v2h-6v-2h2v-2h2v2ZM8 18H6v-2h2v2Zm8 0h-2v-2h2v2Zm-6-2H8v-2h2v2Zm4 0h-2v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2h-2v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H8v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H6V8h2v2Zm4 0h-2V8h2v2Zm4 0h-2V8h2v2ZM8 6H6v2H4V6H2V4h6v2Zm2 2H8V6h2v2Zm8 0h-2V6h2v2Zm2-2h-2V4h2v2Z"/>',
   swap: '<path d="M5 21H3v-2h2v2Zm16 0h-6v-2h2v-2h2v-2h2v6ZM7 19H5v-2h2v2Zm2-2H7v-2h2v2Zm8 0h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-2-2H9V9h2v2Zm4 0h-2V9h2v2ZM9 9H7V7h2v2Zm8 0h-2V7h2v2Zm4-6v6h-2V7h-2V5h-2V3h6ZM7 7H5V5h2v2ZM5 5H3V3h2v2Z"/>',
   keyboard: '<path d="M3 5v14h18V5H3Zm15 12H6v-2h12v2Zm-9-4H7v-2h2v2Zm4 0h-2v-2h2v2Zm4 0h-2v-2h2v2ZM7 9H5V7h2v2Zm4 0H9V7h2v2Zm4 0h-2V7h2v2Zm4 0h-2V7h2v2Zm4 12H1V3h22v18Z"/>',
@@ -791,7 +792,7 @@ function setTool(name) {
   if (name !== tool) commitTransient();
   tool = name;
   const label = tools.find(item => item[0] === name)[1];
-  for (const button of $("#tools").children) button.setAttribute("aria-pressed", String(button.dataset.tool === name));
+  for (const button of $("#tools").querySelectorAll("[data-tool]")) button.setAttribute("aria-pressed", String(button.dataset.tool === name));
   art.style.cursor = name === "hand" ? "grab" : name === "text" ? "text" : name === "magnifier" ? "zoom-in" : "crosshair";
   $("#size").value = String(sizes[name] || 1);
   $("#shape-setting").hidden = !["rectangle", "rounded", "ellipse", "polygon"].includes(name);
@@ -802,7 +803,9 @@ function setTool(name) {
   updateToolbarLayout();
   redrawPreview();
   const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click to sample a color.", select: "Drag inside to move, or outside to select. Click or press Esc to clear.", lasso: "Trace a free-form mask. Drag inside to move it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
-  $("#tool-hint").textContent = hints[name] || label + " · Right-click uses the secondary color";
+  const hint = $("#tool-hint");
+  hint.textContent = hints[name] || label + " · Right-click uses the secondary color";
+  hint.title = hint.textContent;
 }
 async function copySelection(cut = false) {
   pauseFrames(false);
@@ -1335,7 +1338,7 @@ function showHelp() {
     ["Undo / Redo","Ctrl / ⌘ + Z / Shift + Z"],["Cut / Copy / Paste","Ctrl / ⌘ + X / C / V"],
     ["Select all","Ctrl / ⌘ + A"],["Clear pixels inside selection","Delete"],["Apply paste or shape","Enter"],
     ["Apply text","Ctrl / ⌘ + Enter"],["Clear the mask or cancel","Esc"],["Constrain a line or shape","Shift + drag"],
-    ["Play / pause animation","Space"],["Previous / next frame",", / ."],["Jump to a keyframe","Shift + click seek"],
+    ["Play / pause animation","Space"],["Previous / next frame",", / ."],["Playback speed while playing","+/−"],["Jump to a keyframe","Shift + click seek"],
     ["Swap colors","X"],["Zoom","+/−"], ...tools.map(([, label, key]) => [label, key]),
   ].map(([label, key]) => "<dt>" + label + "</dt><dd>" + key + "</dd>").join("") + "</dl>");
 }
@@ -1376,7 +1379,7 @@ const actions = {
   copy: () => void copySelection(),
   paste: () => void pasteClipboard(),
   all: () => { setTool("select"); commitFloating(); makeSelection({ x: 0, y: 0, w: art.width, h: art.height }); },
-  clear: () => { pauseFrames(false); commitTransient(); checkpoint(); masked(ctx, () => paintBackground()); persist(); },
+  clear: clearFrame,
   "clear-selection": clearSelection,
   "choose-font": showFontPicker,
   "apply-text": () => { commitText(); art.focus({ preventScroll: true }); },
@@ -1420,7 +1423,7 @@ function chooseColor(secondary) {
 function item(label, key, shortcut, disabled) { return [label, actions[key], shortcut, disabled]; }
 menus = {
   file: () => [item("New drawing", "new", "Ctrl+N"), item("Open JPG or GIF…", "open", "Ctrl+O"), item("Duplicate drawing", "duplicate"), item("Rename drawing…", "rename"), [], item("Export image…", "export", "Ctrl+S")],
-  edit: () => [item("Undo", "undo", "Ctrl+Z", !history.length && !floating && !curve && !polygon && !textEdit), item("Redo", "redo", "Ctrl+Shift+Z", !future.length), [], item("Cut", "cut", "Ctrl+X"), item("Copy", "copy", "Ctrl+C"), item("Paste", "paste", "Ctrl+V"), item("Select all", "all", "Ctrl+A"), item("Delete selection", "delete", "Delete", !selection), item("Clear drawing", "clear")],
+  edit: () => [item("Undo", "undo", "Ctrl+Z", !history.length && !floating && !curve && !polygon && !textEdit), item("Redo", "redo", "Ctrl+Shift+Z", !future.length), [], item("Cut", "cut", "Ctrl+X"), item("Copy", "copy", "Ctrl+C"), item("Paste", "paste", "Ctrl+V"), item("Select all", "all", "Ctrl+A"), item("Delete selection", "delete", "Delete", !selection), item("Clear frame", "clear")],
   image: () => [item("Resize canvas…", "resize"), item("Crop to selection", "crop", "", !selection), [], item("Rotate right", "rotate-right"), item("Rotate left", "rotate-left"), item("Flip horizontally", "flip-horizontal"), item("Flip vertically", "flip-vertical"), item("Invert colors", "invert")],
   view: () => [item("Fit canvas", "fit"), item("Actual size", "zoom-reset"), item("Zoom in", "zoom-in", "+"), item("Zoom out", "zoom-out", "−"), [], item("Toggle pixel grid", "grid"), item("Toggle rulers", "rulers"), item("Toggle drawings panel", "library"), item("Keyboard shortcuts", "help")],
 };
@@ -1435,6 +1438,7 @@ for (const [name, label, key] of tools) {
   button.innerHTML = '<span data-icon="' + name + '"></span>';
   $("#tools").append(button);
 }
+$("#tools").insertAdjacentHTML("beforeend", '<button type="button" data-action="clear" aria-label="Clear frame" title="Clear frame · Undo with Ctrl / ⌘ + Z"><span data-icon="clear"></span></button>');
 for (const color of palette) {
   const button = document.createElement("button");
   button.dataset.color = color;
@@ -1505,6 +1509,12 @@ document.addEventListener("keydown", event => {
   if (key === " " && !command && !event.altKey) {
     event.preventDefault();
     if (!event.repeat) playFrames();
+    return;
+  }
+  const fpsStep = playbackSpeedStep(key);
+  if (!command && !event.altKey && fpsStep && (playing || $(".play-group").matches(":hover, :focus-within"))) {
+    event.preventDefault();
+    stepPlaybackSpeed(fpsStep);
     return;
   }
   if (busy) return;

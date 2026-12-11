@@ -2,7 +2,7 @@
 
 const defaultSpeed = 12;
 let playing = false;
-let playTimer;
+let playWait;
 let playGeneration = 0;
 let lightboxOn = false;
 let lightboxPercent = 75;
@@ -51,6 +51,14 @@ function captureFrame(record) {
     if (i !== index) return frame;
     return image === previous ? { hold: frame.hold } : { hold: frame.hold, image, thumb: thumbnail() };
   });
+}
+function clearFrame() {
+  pauseFrames(false);
+  commitTransient();
+  if (frameSource(current, current.activeFrame) === whiteImage(art.width, art.height)) return;
+  checkpoint();
+  paintBackground("#fff");
+  persist();
 }
 async function paintFrame(record, index) {
   const image = frameAt(record.frames, index).image;
@@ -119,7 +127,8 @@ function seekFrame(delta, keyframe = false) {
   persist({ metadataOnly: true });
 }
 function pauseFrames(save = true) {
-  clearTimeout(playTimer);
+  clearTimeout(playWait?.timer);
+  playWait = null;
   if (!playing) return;
   playing = false;
   playGeneration += 1;
@@ -127,6 +136,13 @@ function pauseFrames(save = true) {
   else renderTimeline();
   redrawPreview();
   void drawLightbox();
+}
+function schedulePlayback(tick, delay = current.frames[current.activeFrame].hold * 1000 / current.fps) {
+  const timer = setTimeout(() => {
+    playWait = null;
+    void tick();
+  }, delay);
+  playWait = { timer, tick, deadline: performance.now() + delay };
 }
 function playFrames() {
   if (playing) { pauseFrames(); return; }
@@ -142,12 +158,33 @@ function playFrames() {
   const tick = async () => {
     if (!playing || generation !== playGeneration) return;
     const index = (current.activeFrame + 1) % current.frames.length;
-    if (await selectFrame(index, { fromPlayback: true }) && playing && generation === playGeneration) schedule();
+    if (await selectFrame(index, { fromPlayback: true }) && playing && generation === playGeneration) schedulePlayback(tick);
   };
-  const schedule = () => {
-    playTimer = setTimeout(() => void tick(), current.frames[current.activeFrame].hold * 1000 / current.fps);
-  };
-  schedule();
+  schedulePlayback(tick);
+}
+function syncPlaybackSpeed() {
+  if (current) $("#frame-speed").value = String(Number(current.fps.toFixed(3)));
+}
+function setPlaybackSpeed(speed) {
+  if (!current || (busy && !playing) || !Number.isFinite(speed) || speed < 1 || speed > 100 || speed === current.fps) return;
+  if (playWait) {
+    const { timer, tick, deadline } = playWait;
+    const remaining = Math.max(0, deadline - performance.now()) * current.fps / speed;
+    clearTimeout(timer);
+    schedulePlayback(tick, remaining);
+  }
+  current = { ...current, fps: speed };
+  persist({ metadataOnly: true });
+}
+function playbackSpeedStep(key) {
+  if (key === "+" || key === "=") return 1;
+  if (key === "-" || key === "−") return -1;
+  return 0;
+}
+function stepPlaybackSpeed(step) {
+  if (!current) return;
+  setPlaybackSpeed(Math.min(100, Math.max(1, current.fps + step)));
+  syncPlaybackSpeed();
 }
 function timelineButton(index) {
   const button = document.createElement("button");
@@ -195,7 +232,7 @@ function renderTimeline() {
     button.setAttribute("aria-label", "Frame " + (i + 1) + (frame.image ? ", keyframe" : ", held frame") + (frame.hold > 1 ? ", hold " + frame.hold : ""));
   }
   keepFrameVisible(strip.children[current.activeFrame]);
-  $("#frame-speed").value = String(Number(current.fps.toFixed(3)));
+  if (document.activeElement !== $("#frame-speed")) syncPlaybackSpeed();
   $("#frame-hold").value = current.frames[current.activeFrame].hold;
   const play = $("#play-button");
   const playIcon = play.querySelector("[data-icon]");
@@ -313,14 +350,27 @@ function initTimeline() {
     event.preventDefault();
     void editFrames("delete", Number(button.dataset.gridFrame));
   });
-  $("#frame-speed").addEventListener("change", event => {
-    if (!current || busy) return;
-    const speed = event.target.valueAsNumber;
-    if (speed >= 1 && speed <= 100) {
-      current = { ...current, fps: speed };
-      persist({ metadataOnly: true });
-    } else renderTimeline();
+  const speedInput = $("#frame-speed");
+  speedInput.addEventListener("input", () => setPlaybackSpeed(speedInput.valueAsNumber));
+  speedInput.addEventListener("change", () => {
+    setPlaybackSpeed(speedInput.valueAsNumber);
+    syncPlaybackSpeed();
   });
+  speedInput.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const step = playbackSpeedStep(event.key);
+    if (step) {
+      event.preventDefault();
+      stepPlaybackSpeed(step);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      setPlaybackSpeed(speedInput.valueAsNumber);
+      syncPlaybackSpeed();
+    }
+  });
+  for (const button of document.querySelectorAll("[data-fps-step]")) {
+    button.addEventListener("click", () => stepPlaybackSpeed(Number(button.dataset.fpsStep)));
+  }
   $("#frame-hold").addEventListener("change", event => {
     if (!current || busy) return;
     const hold = event.target.valueAsNumber;

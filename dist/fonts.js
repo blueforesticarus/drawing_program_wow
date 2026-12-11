@@ -49,6 +49,8 @@ function registerImportedFont(font) {
 }
 function initFontLibrary() {
   hiddenSystemFonts = new Set(store.get("dp-wow:hidden-system-fonts") || []);
+  const select = $("#text-font");
+  select.addEventListener("change", () => setTextFont(select.value));
   fontLibraryReady = (async () => {
     try {
       const records = await fontStore("readonly", fonts => fonts.getAll());
@@ -61,20 +63,29 @@ function initFontLibrary() {
     if ((systemFonts.has(selected) && !hiddenSystemFonts.has(selected)) || importedFonts.has(selected)) {
       updateTextStyle("font", selected);
     }
-    updateFontButton();
+    updateFontSelect();
   })();
 }
-function updateFontButton() {
-  const font = textTypeface(textStyle.font);
-  const button = $("#choose-font");
-  $("#text-font-name").textContent = font.name;
-  button.title = font.name + " · Choose font";
-  button.setAttribute("aria-label", "Choose font. Current font is " + font.name);
+function availableTextFonts() {
+  return [...[...systemFonts].filter(([id]) => !hiddenSystemFonts.has(id)), ...importedFonts];
 }
-function chooseTextFont(id) {
+function updateFontSelect() {
+  const select = $("#text-font");
+  const available = availableTextFonts();
+  if (!available.some(([id]) => id === textStyle.font)) {
+    available.unshift([textStyle.font, textTypeface(textStyle.font)]);
+  }
+  select.replaceChildren(...available.map(([id, font]) => new Option(font.name, id)));
+  select.value = textStyle.font;
+  select.title = textTypeface(textStyle.font).name;
+}
+function setTextFont(id) {
   updateTextStyle("font", id);
   store.set("dp-wow:text-font", id);
-  updateFontButton();
+  updateFontSelect();
+}
+function chooseTextFont(id) {
+  setTextFont(id);
   modal.close();
   if (textEdit) $("#canvas-text").focus({ preventScroll: true });
 }
@@ -140,6 +151,7 @@ async function fetchGoogleFont(entry) {
   const font = await loadFontRecord(record);
   await fontStore("readwrite", fonts => fonts.put(record));
   registerImportedFont(font);
+  updateFontSelect();
   return font;
 }
 function makeFontCard(name, detail, css) {
@@ -178,6 +190,7 @@ function showFontPicker() {
       return;
     }
     hiddenSystemFonts.clear();
+    updateFontSelect();
     render();
   });
 
@@ -200,8 +213,8 @@ function showFontPicker() {
           || importedFonts.keys().next().value || defaultTextFont;
         updateTextStyle("font", available);
         store.set("dp-wow:text-font", available);
-        updateFontButton();
       }
+      updateFontSelect();
       render();
       if (grid.isConnected) (grid.querySelector("button") || $("#font-browse")).focus({ preventScroll: true });
     } catch {
@@ -212,7 +225,7 @@ function showFontPicker() {
 
   function render() {
     if (!grid.isConnected) return;
-    const available = [...[...systemFonts].filter(([id]) => !hiddenSystemFonts.has(id)), ...importedFonts];
+    const available = availableTextFonts();
     const cards = available.map(([id, font]) => {
       const card = makeFontCard(font.name, "", font.css);
       card.setAttribute("aria-pressed", String(textStyle.font === id));

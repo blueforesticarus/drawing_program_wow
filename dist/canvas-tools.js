@@ -2,6 +2,7 @@
 
 let sizeDrag;
 let floating;
+const minimumTextBoxSize = 12;
 const textStyle = { size: 24, font: defaultTextFont, bold: false, italic: false, opaque: false };
 let textHandleDrag;
 
@@ -445,6 +446,8 @@ function initTextControls() {
   input.addEventListener("input", () => {
     if (!textEdit) return;
     textEdit.value = input.value;
+    textEdit.minimumWidth = minimumTextBoxSize;
+    textEdit.minimumHeight = minimumTextBoxSize;
     refreshTextBox();
   });
   input.addEventListener("keydown", event => {
@@ -486,8 +489,8 @@ function initTextControls() {
       } else if (data.kind === "resize") {
         const cosine = Math.cos(data.angle);
         const sine = Math.sin(data.angle);
-        const growW = Math.max(12, data.w + dx * cosine + dy * sine) - data.w;
-        const growH = Math.max(12, data.h - dx * sine + dy * cosine) - data.h;
+        const growW = Math.max(minimumTextBoxSize, data.w + dx * cosine + dy * sine) - data.w;
+        const growH = Math.max(minimumTextBoxSize, data.h - dx * sine + dy * cosine) - data.h;
         textEdit.w = data.w + growW;
         textEdit.h = data.h + growH;
         if (textEdit.value.trim()) {

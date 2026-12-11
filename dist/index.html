@@ -52,9 +52,13 @@
         <div id="shape-setting" hidden><label for="shape-fill">Shape fill</label><select id="shape-fill"><option value="outline">Outline</option><option value="both">Color 2 + outline</option><option value="solid">Solid</option></select></div>
         <div id="selection-setting" hidden><label for="selection-mode">Selection</label><select id="selection-mode"><option value="opaque">Opaque</option><option value="transparent">Transparent</option></select></div>
         <div id="text-settings" hidden>
-          <button id="choose-font" class="button" type="button" data-action="choose-font" aria-haspopup="dialog" aria-label="Choose font. Current font is System Sans">
-            <span id="text-font-name">System Sans</span>
-          </button>
+          <div class="text-font-setting">
+            <div class="text-font-heading">
+              <label for="text-font">Font:</label>
+              <button id="choose-font" class="icon-button" type="button" data-action="choose-font" aria-haspopup="dialog" aria-label="Manage fonts" title="Manage fonts"><span data-icon="plus"></span></button>
+            </div>
+            <select id="text-font"><option value="system-sans">System Sans</option></select>
+          </div>
           <div class="text-format-setting"><label for="text-size">Size</label><input id="text-size" type="number" min="4" max="512" value="24" aria-label="Text size in pixels"></div>
           <div class="text-style-setting"><button id="text-bold" type="button" aria-label="Bold text" aria-pressed="false" title="Bold"><b>B</b></button><button id="text-italic" type="button" aria-label="Italic text" aria-pressed="false" title="Italic"><i>I</i></button><button id="text-background" type="button" aria-label="Text background" aria-pressed="false" title="Secondary color background"><span data-icon="fill"></span></button></div>
         </div>
@@ -128,7 +132,15 @@
     <div class="transport">
       <div class="play-group">
         <button id="play-button" class="icon-button" data-action="play-frames" aria-label="Play animation" aria-keyshortcuts="Space" title="Play or pause animation (Space)"><span data-icon="play"></span></button>
-        <div id="speed-popover" class="speed-popover"><label for="frame-speed">Playback speed</label><div><input id="frame-speed" type="number" min="1" max="100" step="any" value="12" aria-label="Playback speed in frames per second"> fps</div></div>
+        <div id="speed-popover" class="speed-popover">
+          <label for="frame-speed">Playback speed</label>
+          <div class="fps-controls">
+            <button class="icon-button" type="button" data-fps-step="-1" aria-label="Decrease playback speed" title="Decrease FPS (−)"><span data-icon="minus"></span></button>
+            <input id="frame-speed" type="number" min="1" max="100" step="any" value="12" aria-label="Playback speed in frames per second">
+            <button class="icon-button" type="button" data-fps-step="1" aria-label="Increase playback speed" title="Increase FPS (+)"><span data-icon="plus"></span></button>
+            <span>fps</span>
+          </div>
+        </div>
       </div>
       <button class="icon-button" data-action="prev-frame" aria-label="Previous frame" aria-keyshortcuts="," title="Previous frame (,) · Shift-click for keyframe"><span data-icon="prev"></span></button>
       <button class="icon-button" data-action="next-frame" aria-label="Next frame" aria-keyshortcuts="." title="Next frame (.) · Shift-click for keyframe"><span data-icon="next"></span></button>
