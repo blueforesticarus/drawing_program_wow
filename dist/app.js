@@ -1309,6 +1309,7 @@ function showDownloads() {
       <a class="download-link" href="downloads/dp-wow-macos.zip" download><span data-icon="download"></span><strong>macOS</strong><small>Apple silicon &amp; Intel · ZIP</small></a>
       <a class="download-link" href="downloads/dp-wow-windows-x64.zip" download><span data-icon="download"></span><strong>Windows</strong><small>x64 · ZIP</small></a>
       <a class="download-link" href="downloads/dp-wow-linux-amd64.deb" download><span data-icon="download"></span><strong>Linux</strong><small>Debian / Ubuntu x64 · DEB</small></a>
+      <a class="download-link" href="https://github.com/blueforesticarus/dp-wow" target="_blank" rel="noopener noreferrer" data-desktop-target="source"><span data-icon="file"></span><strong>Source code</strong><small>GitHub · Nix flake</small></a>
     </div>
     <p class="note">Desktop builds are unsigned. Windows uses Microsoft Edge WebView2. Linux uses WebKitGTK 4.1.</p>
     <p id="download-status" class="note" role="status" hidden></p>`);
@@ -1317,15 +1318,16 @@ function showDownloads() {
       link.addEventListener("click", async event => {
         event.preventDefault();
         const status = $("#download-status");
-        const file = link.getAttribute("href").split("/").pop();
+        const target = link.dataset.desktopTarget || link.getAttribute("href").split("/").pop();
+        const destination = target === "source" ? "GitHub" : "the download";
         try {
-          const response = await fetch("/__desktop/download/" + file, {
+          const response = await fetch("/__desktop/download/" + target, {
             method: "POST", headers: { "X-Pixel-Desk": window.pixelDeskDesktop },
           });
           if (!response.ok) throw new Error();
-          status.textContent = "Opened the download in your browser.";
+          status.textContent = `Opened ${destination} in your browser.`;
         } catch {
-          status.textContent = "The download could not be opened in your browser.";
+          status.textContent = `Could not open ${destination} in your browser.`;
         }
         status.hidden = false;
       });

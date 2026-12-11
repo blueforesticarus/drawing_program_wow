@@ -78,14 +78,17 @@ func main() {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
-		file := r.PathValue("package")
-		switch file {
+		target := r.PathValue("package")
+		var url string
+		switch target {
 		case "dp-wow-macos.zip", "dp-wow-windows-x64.zip", "dp-wow-linux-amd64.deb":
+			url = "https://pixel-desk-studio.surprisingspruce64.chatgpt.site/downloads/" + target
+		case "source":
+			url = "https://github.com/blueforesticarus/dp-wow"
 		default:
 			http.NotFound(w, r)
 			return
 		}
-		url := "https://pixel-desk-studio.surprisingspruce64.chatgpt.site/downloads/" + file
 		if err := openBrowser(url); err != nil {
 			http.Error(w, "Could not open the browser", http.StatusServiceUnavailable)
 			return
