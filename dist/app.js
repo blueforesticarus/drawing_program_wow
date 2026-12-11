@@ -364,6 +364,9 @@ function setColor(color, secondary = false, remember = true) {
 function rgba(color) {
   return [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16), 255];
 }
+function rgbHex(red, green, blue) {
+  return "#" + [red, green, blue].map(channel => channel.toString(16).padStart(2, "0")).join("");
+}
 function flood(point, color) {
   if (!selectionContains(point.x, point.y)) return false;
   const image = capture();
@@ -576,7 +579,7 @@ function beginGesture(event) {
   if (tool === "magnifier") { changeZoom(event.button === 2 ? -1 : 1, start); return; }
   if (tool === "picker") {
     const pixel = ctx.getImageData(start.x, start.y, 1, 1).data;
-    setColor("#" + Array.from(pixel.slice(0, 3), n => n.toString(16).padStart(2, "0")).join(""), event.button === 2);
+    setColor(rgbHex(pixel[0], pixel[1], pixel[2]), event.button === 2);
     return;
   }
   if (tool === "polygon") {
@@ -774,6 +777,12 @@ async function pickScreenColor(secondary) {
       if (response.status === 204) return;
       if (!response.ok) throw new Error("Screen picker unavailable");
       color = await response.text();
+    }
+    // Chromium can return a CSS rgba() value for desktop pixels with an incidental alpha channel.
+    const rgb = /^rgba?\(\s*(\d{1,3})[,\s]+(\d{1,3})[,\s]+(\d{1,3})(?:\s*[,/]\s*[\d.]+)?\s*\)$/i.exec(color);
+    if (rgb) {
+      const [r, g, b] = rgb.slice(1).map(Number);
+      if (Math.max(r, g, b) <= 255) color = rgbHex(r, g, b);
     }
     if (!/^#[\da-f]{6}$/i.test(color)) throw new Error("Screen picker unavailable");
     if (!picker.signal.aborted) setColor(color.toLowerCase(), secondary);
