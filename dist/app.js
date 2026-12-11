@@ -410,16 +410,14 @@ function colorsFor(button) {
 function updateColors() {
   $("#foreground").style.setProperty("--swatch", foreground);
   $("#background").style.setProperty("--swatch", background);
+  if (textEdit) {
+    layoutText();
+    redrawPreview();
+  }
 }
 function setColor(color, secondary = false) {
   if (secondary) background = color;
-  else {
-    foreground = color;
-    if (tool === "text") {
-      $("#text-color").value = color;
-      updateTextStyle("color", color);
-    }
-  }
+  else foreground = color;
   updateColors();
 }
 function rgba(color) {
@@ -566,9 +564,9 @@ function makeCanvas(width, height) {
 }
 function redrawPreview() {
   preview.clearRect(0, 0, overlay.width, overlay.height);
+  renderVectorText();
   if (playing) { placeSelectionClose(); return; }
   drawSelectionPreview();
-  drawText(preview, textEdit);
   if (curve) masked(preview, () => drawShape(preview, curve, curve.end, curve.preview ? [...curve.controls, curve.preview] : curve.controls));
   if (polygon?.points.length) masked(preview, () => drawShape(preview, polygon, polygon.hover || polygon.points[polygon.points.length - 1]));
   if (!gesture) return;
@@ -746,7 +744,7 @@ function endGesture(event) {
     }
     makeSelection(bounds(extrema, { x: extrema.right, y: extrema.bottom }), points);
   } else if (kind === "text") {
-    beginText(bounds(start, end), item.color);
+    beginText(bounds(start, end));
   }
   redrawPreview();
   updateHistoryButtons();
@@ -763,7 +761,6 @@ function setTool(name) {
   $("#selection-setting").hidden = !["select", "lasso"].includes(name);
   $("#brush-setting").hidden = name !== "brush";
   $("#text-settings").hidden = name !== "text";
-  if (name === "text") $("#text-color").value = textStyle.color || foreground;
   updateToolbarLayout();
   redrawPreview();
   const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click to sample a color.", select: "Drag to make a mask. Click here on the canvas or press Esc to clear it.", lasso: "Trace a free-form mask. Press Esc to clear it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
@@ -1343,6 +1340,7 @@ const actions = {
   all: () => { setTool("select"); commitFloating(); makeSelection({ x: 0, y: 0, w: art.width, h: art.height }); },
   clear: () => { pauseFrames(false); commitTransient(); checkpoint(); masked(ctx, () => paintBackground()); persist(); },
   "clear-selection": clearSelection,
+  "choose-font": showFontPicker,
   "apply-text": () => { commitText(); art.focus({ preventScroll: true }); },
   "cancel-text": cancelText,
   "play-frames": playFrames,
@@ -1531,6 +1529,7 @@ async function initialize() {
   initTimeline();
   initResizeHandles();
   initTextControls();
+  initFontLibrary();
   toggleLibrary(window.innerWidth > 590);
   const saved = await store.open();
   for (const record of saved) {

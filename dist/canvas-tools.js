@@ -2,7 +2,7 @@
 
 let sizeDrag;
 let floating;
-const textStyle = { size: 24, color: null, font: "sans-serif", bold: false, italic: false, opaque: false };
+const textStyle = { size: 24, font: defaultTextFont, bold: false, italic: false, opaque: false };
 let textHandleDrag;
 
 function pathPolygon(context, points, x = 0, y = 0) {
@@ -219,83 +219,143 @@ function updateToolbarLayout() {
   const workbench = $(".workbench");
   const settings = workbench.querySelector(".tool-settings");
   const visibleSettings = Array.from(settings.children).filter(control => !control.hidden).length;
-  const toolHeight = Math.ceil($("#tools").childElementCount / 2) * 28 - 2;
+  const grid = $("#tools");
+  const buttonSize = parseFloat(getComputedStyle(grid).getPropertyValue("--tool-button-size")) || 30;
+  const toolHeight = Math.ceil(grid.childElementCount / 2) * (buttonSize + 2) - 2;
   const settingsHeight = tool === "text" ? 110 : visibleSettings * 46 + 10;
   const needed = toolHeight + settingsHeight + 34;
   workbench.classList.toggle("compact-tools", workbench.clientHeight < needed);
 }
 function textFont(item, scale = 1) {
-  const family = item.font === "Pixelify Sans" ? '"Pixelify Sans"' : item.font;
+  const family = textTypeface(item.font).css;
   return (item.italic ? "italic " : "") + (item.bold ? "bold " : "") + item.size * scale + "px " + family;
 }
-function textLines(context, value, width) {
-  const result = [];
-  for (const paragraph of value.split("\n")) {
-    let line = "";
-    for (const word of paragraph.match(/\S+\s*|\s+/g) || []) {
-      if (line && context.measureText(line + word.trimEnd()).width > width) {
-        result.push(line.trimEnd());
-        line = "";
-      }
-      if (context.measureText(word.trimEnd()).width <= width) { line += word; continue; }
-      for (const char of Array.from(word)) {
-        if (line && context.measureText(line + char).width > width) { result.push(line); line = ""; }
-        line += char;
-      }
-    }
-    result.push(line);
+function measureTextBlock(item) {
+  ctx.save();
+  ctx.font = textFont(item);
+  ctx.textBaseline = "alphabetic";
+  const lines = item.value.split("\n");
+  let left = 0;
+  let right = 1;
+  for (const line of lines) {
+    const metrics = ctx.measureText(line);
+    left = Math.max(left, metrics.actualBoundingBoxLeft ?? 0);
+    right = Math.max(right, metrics.width, metrics.actualBoundingBoxRight ?? 0);
   }
-  return result;
+  const probe = ctx.measureText("Mg");
+  const ascent = probe.fontBoundingBoxAscent ?? item.size * .85;
+  const descent = probe.fontBoundingBoxDescent ?? item.size * .22;
+  const lineHeight = Math.ceil(Math.max(ascent + descent, item.size * 1.2));
+  left = Math.ceil(left);
+  const width = Math.ceil(right) + left + 1;
+  ctx.restore();
+  return { lines, left, width, height: lines.length * lineHeight, lineHeight, baseline: ascent + (lineHeight - ascent - descent) / 2 };
+}
+function refreshTextBox() {
+  if (!textEdit) return;
+  const item = textEdit;
+  item.layout = measureTextBlock(item);
+  item.w = Math.max(item.minimumWidth, item.layout.width * item.scaleX);
+  item.h = Math.max(item.minimumHeight, item.layout.height * item.scaleY);
+  layoutText();
+  redrawPreview();
 }
 function drawText(context, item) {
   if (!item?.value) return;
   masked(context, () => {
+    const { layout } = item;
     context.save();
     context.translate(item.x + item.w / 2, item.y + item.h / 2);
     context.rotate(item.angle);
     context.translate(-item.w / 2, -item.h / 2);
-    context.beginPath();
-    context.rect(0, 0, item.w, item.h);
-    context.clip();
     if (item.opaque) {
       context.fillStyle = background;
       context.fillRect(0, 0, item.w, item.h);
     }
-    context.textBaseline = "top";
+    context.scale(item.scaleX, item.scaleY);
+    context.textBaseline = "alphabetic";
     context.font = textFont(item);
-    context.fillStyle = item.color;
-    const lineHeight = Math.ceil(item.size * 1.2);
-    textLines(context, item.value, item.w).forEach((line, index) => context.fillText(line, 0, index * lineHeight));
+    context.fillStyle = foreground;
+    layout.lines.forEach((line, index) => context.fillText(line, layout.left, layout.baseline + index * layout.lineHeight));
     context.restore();
   });
+}
+function textSvgElement(tag, attrs) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+  return element;
+}
+function renderVectorText() {
+  const svg = $("#text-preview");
+  const hidden = !textEdit?.value || playing;
+  svg.toggleAttribute("hidden", hidden);
+  if (hidden) return;
+  const item = textEdit;
+  const layer = $("#text-preview-layer");
+  const content = $("#text-preview-content");
+  const { layout } = item;
+  svg.setAttribute("viewBox", "0 0 " + art.width + " " + art.height);
+  if (selection) {
+    const { x, y, w, h, points } = selection;
+    const path = points
+      ? "M" + points.map(point => point.x + "," + point.y).join("L") + "Z"
+      : "M" + x + "," + y + "h" + w + "v" + h + "h" + -w + "Z";
+    $("#text-selection-mask path").setAttribute("d", path);
+    layer.setAttribute("clip-path", "url(#text-selection-mask)");
+  } else {
+    layer.removeAttribute("clip-path");
+  }
+  const angle = item.angle * 180 / Math.PI;
+  content.setAttribute("transform",
+    "translate(" + (item.x + item.w / 2) + "," + (item.y + item.h / 2) + ") rotate(" + angle + ")"
+    + " translate(" + -item.w / 2 + "," + -item.h / 2 + ") scale(" + item.scaleX + "," + item.scaleY + ")");
+  const nodes = [];
+  if (item.opaque) {
+    nodes.push(textSvgElement("rect", { width: item.w / item.scaleX, height: item.h / item.scaleY, fill: background }));
+  }
+  const text = textSvgElement("text", { fill: foreground });
+  text.style.font = textFont(item);
+  layout.lines.forEach((line, index) => {
+    const span = textSvgElement("tspan", { x: layout.left, y: layout.baseline + index * layout.lineHeight });
+    span.textContent = line;
+    text.append(span);
+  });
+  nodes.push(text);
+  content.replaceChildren(...nodes);
 }
 function layoutText() {
   const box = $("#text-box");
   box.hidden = !textEdit;
   if (!textEdit) return;
-  const { x, y, angle, w, h, size, color } = textEdit;
+  const { x, y, angle, w, h, scaleX, scaleY, layout } = textEdit;
   Object.assign(box.style, { left: x * zoom + "px", top: y * zoom + "px", width: w * zoom + "px", height: h * zoom + "px", transform: "rotate(" + angle + "rad)" });
-  const input = $("#canvas-text");
-  input.style.font = textFont(textEdit, zoom);
-  input.style.lineHeight = Math.ceil(size * 1.2) * zoom + "px";
-  input.style.caretColor = color;
+  Object.assign($("#canvas-text").style, {
+    width: w / scaleX * zoom + "px",
+    height: h / scaleY * zoom + "px",
+    paddingLeft: layout.left * zoom + "px",
+    font: textFont(textEdit, zoom),
+    lineHeight: layout.lineHeight * zoom + "px",
+    transform: "scale(" + scaleX + "," + scaleY + ")",
+    caretColor: foreground,
+  });
 }
 function updateTextStyle(key, value) {
   textStyle[key] = value;
   if (textEdit) {
     textEdit[key] = value;
-    layoutText();
-    redrawPreview();
+    refreshTextBox();
   }
 }
-function beginText(rect, color) {
+function beginText(rect) {
   commitText();
-  const w = rect.w > 3 ? rect.w : Math.max(24, Math.min(240, art.width - rect.x));
-  const h = rect.h > 3 ? rect.h : Math.max(24, Math.min(95, art.height - rect.y));
-  textEdit = { ...textStyle, color: textStyle.color || color, x: rect.x, y: rect.y, w, h, angle: 0, value: "" };
-  $("#text-color").value = textEdit.color;
+  const minimumWidth = rect.w > 3 ? rect.w : Math.max(24, Math.min(160, art.width - rect.x));
+  const minimumHeight = rect.h > 3 ? rect.h : Math.max(24, Math.min(32, art.height - rect.y));
+  textEdit = {
+    ...textStyle, x: rect.x, y: rect.y, angle: 0, value: "",
+    minimumWidth, minimumHeight, scaleX: 1, scaleY: 1,
+  };
   $("#canvas-text").value = "";
-  layoutText();
+  refreshTextBox();
   $("#canvas-text").focus({ preventScroll: true });
   updateHistoryButtons();
 }
@@ -325,7 +385,7 @@ function initTextControls() {
   input.addEventListener("input", () => {
     if (!textEdit) return;
     textEdit.value = input.value;
-    redrawPreview();
+    refreshTextBox();
   });
   input.addEventListener("keydown", event => {
     if (event.key === "Escape" || (event.key === "Enter" && (event.ctrlKey || event.metaKey))) {
@@ -339,8 +399,6 @@ function initTextControls() {
     if (value >= 4 && value <= 512) updateTextStyle("size", value);
   });
   $("#text-size").addEventListener("change", () => { $("#text-size").value = textStyle.size; });
-  $("#text-family").addEventListener("change", event => updateTextStyle("font", event.target.value));
-  $("#text-color").addEventListener("input", event => updateTextStyle("color", event.target.value));
   for (const [id, property] of [["text-bold", "bold"], ["text-italic", "italic"], ["text-background", "opaque"]]) {
     $("#" + id).addEventListener("click", event => {
       updateTextStyle(property, !textStyle[property]);
@@ -372,6 +430,15 @@ function initTextControls() {
         const growH = Math.max(12, data.h - dx * sine + dy * cosine) - data.h;
         textEdit.w = data.w + growW;
         textEdit.h = data.h + growH;
+        if (textEdit.value.trim()) {
+          textEdit.scaleX = textEdit.w / data.layout.width;
+          textEdit.scaleY = textEdit.h / data.layout.height;
+          textEdit.minimumWidth = 0;
+          textEdit.minimumHeight = 0;
+        } else {
+          textEdit.minimumWidth = textEdit.w;
+          textEdit.minimumHeight = textEdit.h;
+        }
         textEdit.x = data.x + (growW * cosine - growH * sine - growW) / 2;
         textEdit.y = data.y + (growW * sine + growH * cosine - growH) / 2;
       } else {

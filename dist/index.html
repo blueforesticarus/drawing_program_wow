@@ -12,6 +12,7 @@
 <script src="library.js" defer></script>
 <script src="gif-codec.js" defer></script>
 <script src="animation.js" defer></script>
+<script src="fonts.js" defer></script>
 <script src="canvas-tools.js" defer></script>
 <script src="app.js" defer></script>
 </head>
@@ -51,8 +52,10 @@
         <div id="shape-setting" hidden><label for="shape-fill">Shape fill</label><select id="shape-fill"><option value="outline">Outline</option><option value="both">Color 2 + outline</option><option value="solid">Solid</option></select></div>
         <div id="selection-setting" hidden><label for="selection-mode">Selection</label><select id="selection-mode"><option value="opaque">Opaque</option><option value="transparent">Transparent</option></select></div>
         <div id="text-settings" hidden>
-          <div class="text-font-setting"><label for="text-family">Font</label><select id="text-family"><option value="sans-serif">Sans serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option><option value="Verdana">Verdana</option><option value="Georgia">Georgia</option><option value="Pixelify Sans">Pixelify Sans</option></select></div>
-          <div class="text-format-setting"><label for="text-size">Size</label><input id="text-size" type="number" min="4" max="512" value="24" aria-label="Text size in pixels"><input id="text-color" type="color" value="#28223b" aria-label="Text color" title="Text color"></div>
+          <button id="choose-font" class="button" type="button" data-action="choose-font" aria-haspopup="dialog" aria-label="Choose font. Current font is System Sans">
+            <span id="text-font-name">System Sans</span>
+          </button>
+          <div class="text-format-setting"><label for="text-size">Size</label><input id="text-size" type="number" min="4" max="512" value="24" aria-label="Text size in pixels"></div>
           <div class="text-style-setting"><button id="text-bold" type="button" aria-label="Bold text" aria-pressed="false" title="Bold"><b>B</b></button><button id="text-italic" type="button" aria-label="Italic text" aria-pressed="false" title="Italic"><i>I</i></button><button id="text-background" type="button" aria-label="Text background" aria-pressed="false" title="Secondary color background"><span data-icon="fill"></span></button></div>
         </div>
         <div id="brush-setting" hidden><label for="brush-tip">Tip</label><select id="brush-tip"><option value="round">Round</option><option value="square">Square</option><option value="diagonal">Calligraphy</option></select></div>
@@ -67,8 +70,12 @@
             <canvas id="art" width="720" height="480" aria-label="Drawing canvas" tabindex="0"></canvas>
             <canvas id="lightbox-layer" width="720" height="480" aria-hidden="true"></canvas>
             <canvas id="overlay" width="720" height="480" aria-hidden="true"></canvas>
+            <svg id="text-preview" viewBox="0 0 720 480" preserveAspectRatio="none" aria-hidden="true" hidden>
+              <defs><clipPath id="text-selection-mask"><path clip-rule="evenodd"/></clipPath></defs>
+              <g id="text-preview-layer"><g id="text-preview-content"></g></g>
+            </svg>
             <div id="text-box" hidden>
-              <textarea id="canvas-text" aria-label="Drawing text" spellcheck="false" wrap="soft"></textarea>
+              <textarea id="canvas-text" aria-label="Drawing text" spellcheck="false" wrap="off"></textarea>
               <button type="button" data-text-handle="move" title="Drag to move text" aria-label="Move text box"><span data-icon="move"></span></button>
               <button type="button" data-text-handle="rotate" title="Drag to rotate text" aria-label="Rotate text box"><span data-icon="rotate"></span></button>
               <button type="button" data-text-handle="resize" title="Drag to resize text box" aria-label="Resize text box"><span data-icon="resize"></span></button>
