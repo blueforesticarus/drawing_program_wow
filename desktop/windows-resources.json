@@ -5,14 +5,14 @@
   "RT_VERSION": {
     "#1": {
       "0000": {
-        "fixed": { "file_version": "2.2.3.0", "product_version": "2.2.3.0" },
+        "fixed": { "file_version": "2.2.4.0", "product_version": "2.2.4.0" },
         "info": {
           "0409": {
             "FileDescription": "drawing program wow",
-            "FileVersion": "2.2.3",
+            "FileVersion": "2.2.4",
             "OriginalFilename": "dp-wow.exe",
             "ProductName": "drawing program wow",
-            "ProductVersion": "2.2.3"
+            "ProductVersion": "2.2.4"
           }
         }
       }
