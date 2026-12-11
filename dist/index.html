@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#242039">
+<meta name="description" content="A retro paint editor with a local drawing library and customizable themes.">
+<title>Pixel Desk</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style id="custom-style"></style>
+<script src="library.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="desk">
+  <header class="topbar">
+    <div class="brand"><img src="mark.svg" alt="" width="32" height="32"><span>Pixel<span class="brand-accent"> Desk</span></span></div>
+    <div class="active-name"><span data-icon="file"></span><button id="drawing-name" data-action="rename" title="Rename drawing">Untitled</button></div>
+    <div class="top-actions">
+      <button data-action="themes"><span data-icon="theme"></span><span>Themes</span></button>
+      <button class="download" data-action="downloads"><span data-icon="download"></span><span>Desktop app</span></button>
+    </div>
+  </header>
+  <div class="menubar">
+    <nav id="menus" aria-label="Editor menus">
+      <button data-menu="file" aria-expanded="false">File</button>
+      <button data-menu="edit" aria-expanded="false">Edit</button>
+      <button data-menu="image" aria-expanded="false">Image</button>
+      <button data-menu="view" aria-expanded="false">View</button>
+    </nav>
+    <div class="quick-actions">
+      <button class="icon-button" data-action="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><span data-icon="undo"></span></button>
+      <button class="icon-button" data-action="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><span data-icon="redo"></span></button>
+      <span class="divider"></span>
+      <button class="menu-save" data-action="export" title="Export image (Ctrl+S)"><span data-icon="save"></span> Export</button>
+    </div>
+    <button id="library-toggle" class="library-toggle" data-action="library" aria-controls="library" aria-expanded="true"><span data-icon="library"></span> Drawings</button>
+  </div>
+  <main class="workbench">
+    <aside class="tools-panel" aria-label="Drawing tools">
+      <h2>Tools</h2>
+      <div id="tools" class="tool-grid"></div>
+      <section class="tool-settings" aria-label="Tool settings">
+        <div id="size-setting"><label for="size">Size</label><select id="size"><option value="1">1 px</option><option value="2">2 px</option><option value="4">4 px</option><option value="8">8 px</option><option value="12">12 px</option><option value="20">20 px</option><option value="32">32 px</option><option value="48">48 px</option></select></div>
+        <div id="shape-setting" hidden><label for="shape-fill">Shape fill</label><select id="shape-fill"><option value="outline">Outline</option><option value="both">Color 2 + outline</option><option value="solid">Solid</option></select></div>
+        <div id="selection-setting" hidden><label for="selection-mode">Selection</label><select id="selection-mode"><option value="opaque">Opaque</option><option value="transparent">Transparent</option></select></div>
+        <div id="brush-setting" hidden><label for="brush-tip">Tip</label><select id="brush-tip"><option value="round">Round</option><option value="square">Square</option><option value="diagonal">Calligraphy</option></select></div>
+      </section>
+      <button class="shortcuts-button" data-action="help" title="Keyboard shortcuts"><span data-icon="keyboard"></span><span>Shortcuts</span></button>
+    </aside>
+    <section class="stage" aria-label="Canvas workspace">
+      <div class="ruler-corner"></div><div class="ruler ruler-x" aria-hidden="true"></div><div class="ruler ruler-y" aria-hidden="true"></div>
+      <div id="viewport" class="viewport">
+        <div id="stage-content" class="stage-content">
+          <div id="sheet" class="sheet">
+            <canvas id="art" width="720" height="480" aria-label="Drawing canvas" tabindex="0"></canvas>
+            <canvas id="overlay" width="720" height="480" aria-hidden="true"></canvas>
+            <button id="size-handle" title="Drag to resize canvas" aria-label="Resize canvas"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside id="library" class="library" aria-label="Saved drawings">
+      <div class="library-head"><h2><span data-icon="library"></span> Drawings</h2><button class="icon-button" data-action="new" title="New drawing" aria-label="New drawing"><span data-icon="plus"></span></button></div>
+      <div id="drawing-list" class="drawing-list"></div>
+      <div class="library-foot"><span data-icon="local"></span> Stored on this device</div>
+    </aside>
+  </main>
+  <section class="palette-bar" aria-label="Drawing colors">
+    <div class="color-pair">
+      <button id="foreground" data-action="foreground" aria-label="Edit primary color" title="Primary color (left click)"></button>
+      <button id="background" data-action="background" aria-label="Edit secondary color" title="Secondary color (right click)"></button>
+    </div>
+    <button class="icon-button swap" data-action="swap" title="Swap colors (X)" aria-label="Swap colors"><span data-icon="swap"></span></button>
+    <div class="palette-group"><h2>Palette</h2><div id="palette" class="palette"></div></div>
+    <button class="custom-color" data-action="foreground" title="Choose a custom color"><span data-icon="plus"></span><span>Custom color</span></button>
+  </section>
+  <footer class="statusbar">
+    <span id="save-status"><span class="status-dot"></span> <span id="save-text" role="status">Opening library…</span></span>
+    <span id="tool-hint"></span>
+    <span class="status-measures"><span id="coordinates">—</span><span id="dimensions">720 × 480 px</span></span>
+    <div class="zoom-controls"><button data-action="zoom-out" title="Zoom out" aria-label="Zoom out">−</button><button id="zoom-label" data-action="zoom-reset" title="Reset zoom">100%</button><button data-action="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button data-action="fit" title="Fit canvas" aria-label="Fit canvas"><span data-icon="fit"></span></button></div>
+  </footer>
+</div>
+<div id="menu-popup" class="menu-popup" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<input id="file-input" type="file" accept="image/*,.bmp,.ico,.tif,.tiff" hidden>
+<input id="color-input" class="color-input" aria-label="Custom color" type="color">
+<dialog id="modal"><form id="modal-form" method="dialog">
+  <header class="modal-head"><h2 id="modal-title"></h2><button class="icon-button" type="button" data-action="close-modal" title="Close" aria-label="Close"><span data-icon="close"></span></button></header>
+  <div id="modal-body" class="modal-body"></div>
+  <footer id="modal-actions" class="modal-actions"></footer>
+</form></dialog>
+</body>
+</html>
