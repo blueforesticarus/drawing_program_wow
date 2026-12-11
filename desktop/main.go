@@ -95,6 +95,7 @@ func main() {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("POST /__desktop/pick-color", screenPickerHandler(token))
 	mux.Handle("/", http.FileServerFS(content))
 	server := &http.Server{
 		ReadHeaderTimeout: 5 * time.Second,

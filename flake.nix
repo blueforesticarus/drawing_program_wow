@@ -35,7 +35,7 @@
             version = "2.2.4";
             inherit src;
             modRoot = "desktop";
-            vendorHash = "sha256-qH48j77Aw+LVC93t439gLtWn7vX6JXpICmtwnH9CwqA=";
+            vendorHash = "sha256-Ry/1y9OKVRC3ajb4GBftKQ4RxqIG+E0xc4QzNwTij1k=";
             env.CGO_ENABLED = 0;
             preBuild = "bash stage-ui.sh";
             subPackages = [ "." ];

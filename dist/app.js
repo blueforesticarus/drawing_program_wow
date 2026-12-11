@@ -50,6 +50,7 @@ let polygon;
 let textEdit;
 let copied;
 let colorTarget;
+let screenPick;
 let renameEditor;
 let menuAnchor;
 let menus;
@@ -726,7 +727,10 @@ function endGesture(event) {
   updateHistoryButtons();
 }
 function setTool(name) {
-  if (name !== tool) commitTransient();
+  if (name !== tool) {
+    screenPick?.abort();
+    commitTransient();
+  }
   tool = name;
   const label = tools.find(item => item[0] === name)[1];
   for (const button of $("#tools").querySelectorAll("[data-tool]")) button.setAttribute("aria-pressed", String(button.dataset.tool === name));
@@ -739,10 +743,44 @@ function setTool(name) {
   $("#text-settings").hidden = name !== "text";
   updateToolbarLayout();
   redrawPreview();
-  const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click to sample a color.", select: "Drag inside to move, or outside to select. Click or press Esc to clear.", lasso: "Trace a free-form mask. Drag inside to move it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
+  const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click the canvas to sample. Right-click for the secondary color.", select: "Drag inside to move, or outside to select. Click or press Esc to clear.", lasso: "Trace a free-form mask. Drag inside to move it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
   const hint = $("#tool-hint");
   hint.textContent = hints[name] || label + " · Right-click uses the secondary color";
   hint.title = hint.textContent;
+}
+function activateTool(name, secondary = false) {
+  pauseFrames(false);
+  setTool(name);
+  if (name === "picker") void pickScreenColor(secondary);
+}
+async function pickScreenColor(secondary) {
+  if (screenPick) return;
+  const picker = new AbortController();
+  screenPick = picker;
+  try {
+    let color;
+    if (typeof window.EyeDropper === "function") {
+      try {
+        ({ sRGBHex: color } = await new window.EyeDropper().open({ signal: picker.signal }));
+      } catch (error) {
+        if (error.name === "AbortError" || !window.pixelDeskDesktop) throw error;
+      }
+    }
+    if (!color && window.pixelDeskDesktop) {
+      const response = await fetch("/__desktop/pick-color", {
+        method: "POST", signal: picker.signal, headers: { "X-Pixel-Desk": window.pixelDeskDesktop },
+      });
+      if (response.status === 204) return;
+      if (!response.ok) throw new Error("Screen picker unavailable");
+      color = await response.text();
+    }
+    if (!/^#[\da-f]{6}$/i.test(color)) throw new Error("Screen picker unavailable");
+    if (!picker.signal.aborted) setColor(color.toLowerCase(), secondary);
+  } catch (error) {
+    if (!picker.signal.aborted && error.name !== "AbortError") notify("Screen picking is unavailable here. You can still sample the canvas.");
+  } finally {
+    if (screenPick === picker) screenPick = null;
+  }
 }
 async function copySelection(cut = false) {
   pauseFrames(false);
@@ -1367,7 +1405,7 @@ function showHelp() {
     ["Select all","Ctrl / ⌘ + A"],["Clear pixels inside selection","Delete"],["Apply paste or shape","Enter"],
     ["Apply text","Ctrl / ⌘ + Enter"],["Clear the mask or cancel","Esc"],["Constrain a line or shape","Shift + drag"],
     ["Play / pause animation","Space"],["Previous / next frame",", / ."],["Playback speed while playing","+/−"],["Jump to a keyframe","Shift + click seek"],
-    ["Swap colors","X"],["Zoom","+/−"], ...tools.map(([, label, key]) => [label, key]),
+    ["Swap colors","X"],["Zoom","+/−"],["Pick a screen color for Color 2","Shift + I"], ...tools.map(([, label, key]) => [label, key]),
   ].map(([label, key]) => "<dt>" + label + "</dt><dd>" + key + "</dd>").join("") + "</dl>");
 }
 function toggleLibrary(show = $("#library").hidden) {
@@ -1490,7 +1528,7 @@ document.addEventListener("click", event => {
   }
   if (button.closest("#menu-popup")) return;
   dismissMenu();
-  if (button.dataset.tool && ready && !busy) { pauseFrames(false); setTool(button.dataset.tool); }
+  if (button.dataset.tool && ready && !busy) activateTool(button.dataset.tool, event.shiftKey);
   if (button.dataset.color) setColor(button.dataset.color);
   if (button.dataset.drawing) void switchDrawing(button.dataset.drawing);
   if (button.dataset.action) run(button.dataset.action);
@@ -1554,6 +1592,7 @@ document.addEventListener("keydown", event => {
   }
   if (command || event.altKey) return;
   if (key === "escape") {
+    if (screenPick) { screenPick.abort(); return; }
     dismissMenu();
     if (textEdit) cancelText();
     else if (frameGridOpen) toggleFrameGrid(false);
@@ -1585,7 +1624,7 @@ document.addEventListener("keydown", event => {
   const plain = { x:"swap", "+":"zoom-in", "=":"zoom-in", "-":"zoom-out", delete:"delete", backspace:"delete", "?":"help" };
   if (plain[key]) { event.preventDefault(); run(plain[key]); return; }
   const matched = tools.find(([, , shortcut]) => shortcut.toLowerCase() === key);
-  if (matched) { pauseFrames(false); setTool(matched[0]); }
+  if (matched && !event.repeat) activateTool(matched[0], event.shiftKey);
 });
 if (window.ResizeObserver) {
   const observer = new ResizeObserver(() => { updateToolbarLayout(); if (autoFit) fitCanvas(); else { renderRulers(); placeSelectionClose(); } });

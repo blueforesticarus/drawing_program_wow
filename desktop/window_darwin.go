@@ -50,6 +50,7 @@ func runWindow(url string) error {
 	app.Send(sel("setActivationPolicy:"), 0)
 	delegateClass, err := objc.RegisterClass("PixelDeskAppDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: sel("applicationShouldTerminateAfterLastWindowClosed:"), Fn: func(_, _ objc.ID, _ objc.ID) bool { return true }},
+		{Cmd: sel("sampleScreenColor:"), Fn: showMacScreenPicker},
 		{Cmd: sel("webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:"), Fn: func(_, _ objc.ID, _, parameters, _ objc.ID, done objc.Block) {
 			panel := class("NSOpenPanel").Send(sel("openPanel"))
 			panel.Send(sel("setAllowsMultipleSelection:"), parameters.Send(sel("allowsMultipleSelection")))
@@ -66,6 +67,8 @@ func runWindow(url string) error {
 		return err
 	}
 	delegate := objc.ID(delegateClass).Send(sel("new"))
+	macPickerDelegate.Store(uintptr(delegate))
+	defer macPickerDelegate.Store(0)
 	app.Send(sel("setDelegate:"), delegate)
 	installMenu(app)
 

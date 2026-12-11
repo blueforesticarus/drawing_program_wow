@@ -4,6 +4,8 @@ dp-wow is a browser and desktop drawing app with GIF animation, themes, and a lo
 
 [Open dp-wow](https://pixel-desk-studio.surprisingspruce64.chatgpt.site/)
 
+Click the eyedropper or press **I** to pick a screen color. Hold **Shift** to set the secondary color. The web app uses the browser's EyeDropper API when available. The desktop app uses the system picker, which on Linux requires a desktop portal that supports color picking. The canvas eyedropper remains available on all platforms.
+
 ## Self-hosting
 
 Serve the contents of `dist/` with any static web server. Keep the directory structure intact so that the app can load its bundled fonts, icons, and desktop downloads. The web app needs no build step, backend, or account. Drawings and themes are stored in each browser. The optional Google Fonts browser fetches previews and imported fonts from Google.
