@@ -32,18 +32,19 @@ function selectionContains(x, y) {
   if (dx < 0 || dx >= selection.w || dy < 0 || dy >= selection.h) return false;
   return !selection.mask || selection.mask[(dy * selection.w + dx) * 4 + 3] >= 128;
 }
-function masked(context, operation) {
-  if (!selection) return operation();
+function masked(context, operation, item = selection) {
+  if (!item) return operation();
   context.save();
   try {
     const path = new Path2D();
-    selectionPath(path);
+    selectionPath(path, item);
     context.clip(path, "evenodd");
     return operation();
   } finally { context.restore(); }
 }
 function clearSelection() {
   selection = null;
+  if (tool === "select" || tool === "lasso") art.style.cursor = "crosshair";
   redrawPreview();
 }
 function selectionPixels(source = art, transparent = $("#selection-mode").value === "transparent") {
@@ -86,18 +87,37 @@ function commitFloating() {
   masked(ctx, () => ctx.drawImage(item.image, item.x, item.y));
   persist();
 }
+function translateSelection(item, dx, dy) {
+  return {
+    ...item,
+    x: item.x + dx,
+    y: item.y + dy,
+    points: item.points?.map(({ x, y }) => ({ x: x + dx, y: y + dy })),
+  };
+}
+function paintSelectionMove(context, move) {
+  const { source, destination, image, erase } = move;
+  masked(context, () => {
+    context.fillStyle = erase;
+    context.fillRect(source.x, source.y, source.w, source.h);
+  }, source);
+  context.drawImage(image, destination.x, destination.y);
+}
 function drawSelectionPreview() {
   if (floating) masked(preview, () => preview.drawImage(floating.image, floating.x, floating.y));
+  const moving = gesture?.kind === "move-selection" && gesture.source === selection && gesture.destination !== selection;
+  if (moving) paintSelectionMove(preview, gesture);
   if (selection && !playing) {
+    const active = moving ? gesture.destination : selection;
     if (!["select", "lasso"].includes(tool)) {
       const shade = new Path2D();
       shade.rect(0, 0, art.width, art.height);
-      selectionPath(shade);
+      selectionPath(shade, active);
       preview.fillStyle = "#28233a29";
       preview.fill(shade, "evenodd");
     }
     const outline = new Path2D();
-    selectionPath(outline);
+    selectionPath(outline, active);
     drawDashed(outline);
   }
   if (floating) dashRect({ x: floating.x, y: floating.y, w: floating.image.width, h: floating.image.height });
@@ -120,7 +140,7 @@ function dashRect({ x, y, w, h }) {
 }
 function placeSelectionClose() {
   const close = $("#selection-close");
-  if (!selection || playing || frameGridOpen) { close.hidden = true; return; }
+  if (!selection || playing || frameGridOpen || gesture?.kind === "move-selection") { close.hidden = true; return; }
   const canvas = art.getBoundingClientRect();
   const view = viewport.getBoundingClientRect();
   const sx = canvas.width / art.width;

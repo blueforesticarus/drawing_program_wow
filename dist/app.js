@@ -144,11 +144,11 @@ function updateHistoryButtons() {
 function capture() {
   return ctx.getImageData(0, 0, art.width, art.height);
 }
-function snapshot(pixels = capture()) {
-  return { pixels, frames: current.frames, index: current.activeFrame };
+function snapshot(pixels = capture(), selectionChange) {
+  return { pixels, frames: current.frames, index: current.activeFrame, selectionChange };
 }
-function checkpoint(before = capture()) {
-  history.push(snapshot(before));
+function checkpoint(before = capture(), selectionChange) {
+  history.push(snapshot(before, selectionChange));
   historySize += before.data.byteLength;
   while (history.length > 1 && (historySize > maxHistory || history.length > 32)) {
     historySize -= history.shift().pixels.data.byteLength;
@@ -172,29 +172,34 @@ function applySnapshot(image) {
 function applyHistory(item) {
   current = { ...current, frames: item.frames, activeFrame: item.index };
   applySnapshot(item.pixels);
+  if (item.selectionChange && selection === item.selectionChange.from) selection = item.selectionChange.to;
   updateHistoryButtons();
   persist({ metadataOnly: true });
   redrawPreview();
 }
 function undo() {
   pauseFrames(false);
-  if (floating || curve || polygon || textEdit) {
+  if (floating || curve || polygon || textEdit || gesture?.kind === "move-selection") {
     cancelTransient(false);
     return;
   }
   if (!history.length) return;
   const last = history.pop();
   historySize -= last.pixels.data.byteLength;
-  future.push(snapshot());
+  future.push(snapshot(undefined, reverseSelectionChange(last.selectionChange)));
   applyHistory(last);
 }
 function redo() {
   pauseFrames(false);
   if (!future.length) return;
+  const next = future.pop();
   const before = capture();
-  history.push(snapshot(before));
+  history.push(snapshot(before, reverseSelectionChange(next.selectionChange)));
   historySize += before.data.byteLength;
-  applyHistory(future.pop());
+  applyHistory(next);
+}
+function reverseSelectionChange(change) {
+  if (change) return { from: change.to, to: change.from };
 }
 function thumbnail(source = art) {
   const image = document.createElement("canvas");
@@ -664,7 +669,15 @@ function beginGesture(event) {
     }
   }
   commitFloating();
-  if (["select", "lasso"].includes(tool)) clearSelection();
+  if (["select", "lasso"].includes(tool)) {
+    if (selection && selectionContains(start.x, start.y)) {
+      gesture = { kind: "move-selection", pointer: event.pointerId, start, source: selection, destination: selection, erase: background };
+      art.style.cursor = "move";
+      redrawPreview();
+      return;
+    }
+    clearSelection();
+  }
   if (tool === "text") commitText();
   if (curve && tool === "curve") {
     gesture = { kind: "curve-bend", pointer: event.pointerId, start };
@@ -688,6 +701,9 @@ function moveGesture(event) {
   const point = pointFor(event);
   $("#coordinates").textContent = point.x + ", " + point.y;
   if (!gesture || gesture.pointer !== event.pointerId) {
+    if (!gesture && (tool === "select" || tool === "lasso")) {
+      art.style.cursor = selection && selectionContains(point.x, point.y) ? "move" : "crosshair";
+    }
     if (polygon) { polygon.hover = point; redrawPreview(); }
     return;
   }
@@ -700,6 +716,20 @@ function moveGesture(event) {
     const loose = pointFor(event, false);
     floating.x = gesture.x + loose.x - gesture.start.x;
     floating.y = gesture.y + loose.y - gesture.start.y;
+    redrawPreview();
+    return;
+  }
+  if (gesture.kind === "move-selection") {
+    if (selection !== gesture.source) return;
+    const loose = pointFor(event, false);
+    const dx = loose.x - gesture.start.x;
+    const dy = loose.y - gesture.start.y;
+    if (dx || dy) {
+      gesture.image ||= selectionPixels();
+      gesture.destination = translateSelection(gesture.source, dx, dy);
+    } else {
+      gesture.destination = gesture.source;
+    }
     redrawPreview();
     return;
   }
@@ -725,6 +755,14 @@ function endGesture(event) {
   if (brushTools.has(kind)) {
     checkpoint(before);
     persist();
+  } else if (kind === "move-selection" && selection === item.source) {
+    if (!item.image) clearSelection();
+    else if (item.destination !== item.source) {
+      checkpoint(undefined, { from: item.destination, to: item.source });
+      paintSelectionMove(ctx, item);
+      selection = item.destination;
+      persist();
+    }
   } else if (kind === "curve-bend") {
     curve.controls.push(curve.preview || item.start);
     curve.preview = null;
@@ -763,7 +801,7 @@ function setTool(name) {
   $("#text-settings").hidden = name !== "text";
   updateToolbarLayout();
   redrawPreview();
-  const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click to sample a color.", select: "Drag to make a mask. Click here on the canvas or press Esc to clear it.", lasso: "Trace a free-form mask. Press Esc to clear it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
+  const hints = { polygon: "Click points. Click the first point or press Enter to finish.", curve: "Drag a line, then drag two control points.", fill: "Click a region to fill it.", picker: "Click to sample a color.", select: "Drag inside to move, or outside to select. Click or press Esc to clear.", lasso: "Trace a free-form mask. Drag inside to move it.", magnifier: "Left-click to zoom in, right-click to zoom out.", hand: "Drag to move around the canvas.", text: "Click or drag to type. Ctrl+Enter applies text." };
   $("#tool-hint").textContent = hints[name] || label + " · Right-click uses the secondary color";
 }
 async function copySelection(cut = false) {
