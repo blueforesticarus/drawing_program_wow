@@ -49,22 +49,7 @@ def package(build, dist):
     universal_binary(build / "pixel-desk-darwin-amd64", build / "pixel-desk-darwin-arm64", app / "MacOS" / "PixelDesk")
     make_icns(icon, app / "Resources" / "PixelDesk.icns")
     shutil.copyfile(license_file, app / "Resources" / license_file.name)
-    (app / "Info.plist").write_text("""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleName</key><string>drawing program wow</string>
-<key>CFBundleDisplayName</key><string>drawing program wow</string>
-<key>CFBundleIdentifier</key><string>studio.pixeldesk.desktop</string>
-<key>CFBundleExecutable</key><string>PixelDesk</string>
-<key>CFBundleIconFile</key><string>PixelDesk.icns</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.2.4</string>
-<key>CFBundleVersion</key><string>9</string>
-<key>LSMinimumSystemVersion</key><string>13.0</string>
-<key>NSHighResolutionCapable</key><true/>
-<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
-</dict></plist>
-""")
+    shutil.copyfile(Path(__file__).with_name("Info.plist"), app / "Info.plist")
     (mac_stage / "Read me.txt").write_text(
         "drawing program wow for macOS 13 and later (Apple silicon and Intel).\n"
         "Unzip and open drawing program wow.app. macOS may flag this build because it is not notarized.\n"

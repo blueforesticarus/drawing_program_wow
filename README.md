@@ -1,0 +1,34 @@
+# drawing program wow
+
+dp-wow is a browser and desktop drawing app with GIF animation, themes, and a local drawing library. The desktop app embeds the browser UI in a native window using WKWebView on macOS, WebKitGTK on Linux, and WebView2 on Windows.
+
+[Open dp-wow](https://pixel-desk-studio.surprisingspruce64.chatgpt.site/)
+
+## Nix
+
+The flake provides the desktop package and the development shell on x86-64 and ARM64 Linux and macOS.
+
+```sh
+nix build      # Build the native app into ./result
+nix run        # Launch the native app
+nix develop    # Enter the development shell
+```
+
+On macOS the package also includes `result/Applications/drawing program wow.app`. If your Nix installation requires explicit opt-in for flakes, add `--extra-experimental-features 'nix-command flakes'` before the subcommand.
+
+## Development
+
+The web UI lives in `dist/` and is served directly. From the development shell, serve it at `http://127.0.0.1:3000`.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
+```
+
+After editing the UI, stage its files again before running the native app from source.
+
+```sh
+bash desktop/stage-ui.sh
+(cd desktop && CGO_ENABLED=0 go run .)
+```
+
+From Linux, `bash desktop/build.sh` builds the macOS and Windows ZIPs and the Debian package under `dist/downloads/`.

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+mkdir -p ui
+cp ../dist/{index.html,style.css,app.js,library.js,animation.js,fonts.js,google-fonts.json,canvas-tools.js,gif-codec.js,mark.svg,wordmark.svg,third-party-notices.txt} ui/
+cp -R ../dist/fonts ui/
