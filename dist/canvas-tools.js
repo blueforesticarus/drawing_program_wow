@@ -428,6 +428,7 @@ function commitText() {
   if (item.value) {
     checkpoint();
     drawText(ctx, item);
+    rememberColors(foreground, ...(item.opaque ? [background] : []));
     persist();
   }
   redrawPreview();

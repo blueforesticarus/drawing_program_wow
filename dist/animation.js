@@ -58,6 +58,7 @@ function clearFrame() {
   if (frameSource(current, current.activeFrame) === whiteImage(art.width, art.height)) return;
   checkpoint();
   paintBackground("#fff");
+  rememberColors("#ffffff");
   persist();
 }
 async function paintFrame(record, index) {
@@ -83,8 +84,10 @@ async function selectFrame(index, { fromPlayback = false, force = false } = {}) 
   try {
     await paintFrame(record, index);
     current = { ...current, activeFrame: index };
-    if (fromPlayback) renderTimeline();
-    else persist({ metadataOnly: true });
+    if (fromPlayback) {
+      renderTimeline();
+      if (!playing) refreshCanvasPalette();
+    } else persist({ metadataOnly: true, pixelsChanged: true });
     redrawPreview();
     void drawLightbox();
     return true;
@@ -132,6 +135,7 @@ function pauseFrames(save = true) {
   if (!playing) return;
   playing = false;
   playGeneration += 1;
+  refreshCanvasPalette();
   if (save && current && !busy) persist({ metadataOnly: true });
   else renderTimeline();
   redrawPreview();

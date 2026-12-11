@@ -17,12 +17,6 @@ const tools = [
   ["rounded", "Rounded rectangle", "U"], ["ellipse", "Ellipse", "O"], ["polygon", "Polygon", "G"],
   ["magnifier", "Magnifier", "Z"], ["hand", "Pan", "H"],
 ];
-const palette = [
-  "#28223b","#ffffff","#4b4455","#e7e2eb","#77717f","#b3adb9","#9d343f","#f19b92",
-  "#e14657","#f7c4cd","#e77e40","#f8cf9a","#eebb40","#f8e9ac","#698033","#c9dd9d",
-  "#288355","#8fd8ac","#238387","#91e0db","#345cae","#a2baf0","#5846a5","#c7b6f0",
-  "#85498d","#e5addc","#8d593d","#d8b69d","#000000","#c0c0c0",
-];
 const baseTheme = { preset: "Lavender", font: "", mono: "", colors: {}, spriteSheet: null, css: "" };
 let theme = baseTheme;
 let themeIconURL;
@@ -113,7 +107,7 @@ function applyHistory(item) {
   applySnapshot(item.pixels);
   if (item.selectionChange && selection === item.selectionChange.from) selection = item.selectionChange.to;
   updateHistoryButtons();
-  persist({ metadataOnly: true });
+  persist({ metadataOnly: true, pixelsChanged: true });
   redrawPreview();
 }
 function undo() {
@@ -153,12 +147,13 @@ function thumbnail(source = art) {
   thumb.drawImage(source, (96 - width) / 2, (72 - height) / 2, width, height);
   return image.toDataURL("image/png");
 }
-function persist({ metadataOnly = false } = {}) {
+function persist({ metadataOnly = false, pixelsChanged = !metadataOnly } = {}) {
   if (!current) return;
   current = {
     ...current, width: art.width, height: art.height, updated: revision(),
   };
   if (!metadataOnly) current.frames = captureFrame(current);
+  if (pixelsChanged) refreshCanvasPalette();
   current.thumb = current.frames[current.activeFrame].thumb || frameThumb(current, current.activeFrame);
   const record = current;
   records.set(record.id, record);
@@ -231,6 +226,7 @@ async function switchDrawing(id) {
     setCanvasSize(record.width, record.height);
     paintBackground("#fff");
     if (bitmap) ctx.drawImage(bitmap, 0, 0);
+    refreshCanvasPalette();
     resetHistory();
     store.set("pixel-desk:active", id);
     renderLibrary();
@@ -268,7 +264,7 @@ async function startAnimation(name, width, height, frames, fps) {
   paintBackground("#fff");
   if (bitmap) ctx.drawImage(bitmap, 0, 0);
   resetHistory();
-  persist({ metadataOnly: true });
+  persist({ metadataOnly: true, pixelsChanged: true });
 }
 function paintBackground(color = background) {
   ctx.fillStyle = color;
@@ -359,10 +355,11 @@ function updateColors() {
     redrawPreview();
   }
 }
-function setColor(color, secondary = false) {
+function setColor(color, secondary = false, remember = true) {
   if (secondary) background = color;
   else foreground = color;
   updateColors();
+  if (remember) rememberColors(color);
 }
 function rgba(color) {
   return [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16), 255];
@@ -529,6 +526,7 @@ function commitCurve() {
   curve = null;
   checkpoint();
   masked(ctx, () => drawShape(ctx, item, item.end, item.controls));
+  rememberColors(item.color);
   redrawPreview();
   persist();
 }
@@ -539,6 +537,7 @@ function finishPolygon() {
   if (item.points.length >= 2) {
     checkpoint();
     masked(ctx, () => drawShape(ctx, { ...item, points: item.points.slice(0, -1) }, item.points[item.points.length - 1]));
+    rememberColors(item.color, ...(item.fill === "both" ? [item.reverse] : []));
     persist();
   }
   redrawPreview();
@@ -592,7 +591,7 @@ function beginGesture(event) {
   }
   if (tool === "fill") {
     commitFloating();
-    if (flood(start, color)) persist();
+    if (flood(start, color)) { rememberColors(color); persist(); }
     return;
   }
   art.setPointerCapture(event.pointerId);
@@ -693,6 +692,7 @@ function endGesture(event) {
   const { kind, start, end, points, before } = item;
   if (brushTools.has(kind)) {
     checkpoint(before);
+    rememberColors(item.color);
     persist();
   } else if (kind === "move-selection" && selection === item.source) {
     if (!item.image) clearSelection();
@@ -711,6 +711,7 @@ function endGesture(event) {
   } else if (shapes.has(kind)) {
     checkpoint();
     masked(ctx, () => drawShape(ctx, item, end));
+    rememberColors(item.color, ...(kind !== "line" && item.fill === "both" ? [item.reverse] : []));
     persist();
   } else if (kind === "select" && (start.x !== end.x || start.y !== end.y)) {
     makeSelection(bounds(start, end));
@@ -868,7 +869,7 @@ async function changeDocumentGeometry(width, height, draw) {
     setCanvasSize(width, height);
     paintBackground("#fff");
     if (bitmap) ctx.drawImage(bitmap, 0, 0);
-    persist({ metadataOnly: true });
+    persist({ metadataOnly: true, pixelsChanged: true });
   } catch {
     notify("The canvas could not be updated.");
     showDimensions();
@@ -1470,6 +1471,8 @@ const actions = {
   rulers: () => { $(".stage").classList.toggle("no-rulers"); if (autoFit) fitCanvas(); else renderRulers(); },
   library: () => toggleLibrary(),
   themes: themeEditor,
+  palettes: showPalettes,
+  "add-palette-color": addPaletteColor,
   downloads: showDownloads,
   help: showHelp,
   foreground: () => chooseColor(false),
@@ -1505,14 +1508,7 @@ for (const [name, label, key] of tools) {
   $("#tools").append(button);
 }
 $("#tools").insertAdjacentHTML("beforeend", '<button type="button" data-action="clear" aria-label="Clear frame" title="Clear frame · Undo with Ctrl / ⌘ + Z"><span data-icon="clear"></span></button>');
-for (const color of palette) {
-  const button = document.createElement("button");
-  button.dataset.color = color;
-  button.title = color + " · Right-click for secondary";
-  button.setAttribute("aria-label", "Color " + color);
-  button.style.setProperty("--swatch", color);
-  $("#palette").append(button);
-}
+initPalettes();
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) { if (!event.target.closest("#menu-popup")) dismissMenu(); return; }
@@ -1537,7 +1533,8 @@ $("#palette").addEventListener("contextmenu", event => {
   const color = event.target.closest("[data-color]")?.dataset.color;
   if (color) { event.preventDefault(); setColor(color, true); }
 });
-$("#color-input").addEventListener("input", event => setColor(event.target.value, colorTarget));
+$("#color-input").addEventListener("input", event => setColor(event.target.value, colorTarget, false));
+$("#color-input").addEventListener("change", event => setColor(event.target.value, colorTarget));
 $("#size").addEventListener("change", event => { sizes[tool] = Number(event.target.value); });
 $("#file-input").addEventListener("change", event => {
   const file = event.target.files[0];
