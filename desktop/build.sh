@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 output="$(realpath -m "${1:-/tmp/pixel-desk-build}")"
 mkdir -p "$output/windows-resources" ui
-cp ../dist/{index.html,style.css,app.js,library.js,animation.js,canvas-tools.js,gif-codec.js,mark.svg,wordmark.png,third-party-notices.txt} ui/
+cp ../dist/{index.html,style.css,app.js,library.js,animation.js,canvas-tools.js,gif-codec.js,mark.svg,wordmark.svg,third-party-notices.txt} ui/
 cp -R ../dist/fonts ui/
 rsvg-convert -w 256 -h 256 ../dist/mark.svg > "$output/windows-resources/dp-wow.png"
 cp windows-resources.json "$output/windows-resources/resources.json"

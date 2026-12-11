@@ -158,35 +158,9 @@ function dragDimensions(event) {
   const offsetY = data.edge.includes("n") ? height - data.h : 0;
   return { width, height, offsetX, offsetY };
 }
-function resizeTooltip(edge, width, height, image, guide = image) {
-  const tip = $("#resize-tooltip");
-  tip.textContent = width + " × " + height + " px";
-  tip.hidden = false;
-  const w = tip.offsetWidth;
-  const h = tip.offsetHeight;
-  const bounds = viewport.getBoundingClientRect();
-  const x = edge.includes("w") ? guide.left : edge.includes("e") ? guide.right : (guide.left + guide.right) / 2;
-  const y = edge.includes("n") ? guide.top : edge.includes("s") ? guide.bottom : (guide.top + guide.bottom) / 2;
-  const clamp = (n, min, max) => Math.min(Math.max(n, min), Math.max(min, max));
-  const left = Math.min(image.left, guide.left);
-  const right = Math.max(image.right, guide.right);
-  const top = Math.min(image.top, guide.top);
-  const bottom = Math.max(image.bottom, guide.bottom);
-  const coords = {
-    n: [clamp(x - w / 2, bounds.left, bounds.right - w), top - h - 2],
-    s: [clamp(x - w / 2, bounds.left, bounds.right - w), bottom + 2],
-    w: [left - w - 2, clamp(y - h / 2, bounds.top, bounds.bottom - h)],
-    e: [right + 2, clamp(y - h / 2, bounds.top, bounds.bottom - h)],
-  };
-  const order = [...new Set([...edge, "n", "s", "e", "w"])];
-  const place = order.map(side => coords[side]).find(([x, y]) => x >= bounds.left && x + w <= bounds.right && y >= bounds.top && y + h <= bounds.bottom)
-    || [clamp(x - w / 2, bounds.left, bounds.right - w), bounds.bottom + 2];
-  tip.style.left = place[0] + "px";
-  tip.style.top = place[1] + "px";
-}
 function updateResizeGuide(event) {
   const size = dragDimensions(event);
-  const { sx, sy, image, edge } = sizeDrag;
+  const { sx, sy, image } = sizeDrag;
   const bounds = viewport.getBoundingClientRect();
   const left = image.left - size.offsetX * sx;
   const top = image.top - size.offsetY * sy;
@@ -196,21 +170,16 @@ function updateResizeGuide(event) {
   clipping.hidden = false;
   Object.assign(clipping.style, { left: bounds.left + "px", top: bounds.top + "px", width: bounds.width + "px", height: bounds.height + "px" });
   Object.assign($("#resize-guide").style, { left: left - bounds.left + "px", top: top - bounds.top + "px", width: right - left + "px", height: bottom - top + "px" });
-  resizeTooltip(edge, size.width, size.height, image, { left, top, right, bottom });
   showDimensions(size.width, size.height);
 }
 function endResizeGuide() {
-  $("#resize-overlay").hidden = $("#resize-tooltip").hidden = true;
+  $("#resize-overlay").hidden = true;
   sizeDrag = null;
   showDimensions();
 }
 function initResizeHandles() {
   for (const handle of document.querySelectorAll(".resize-handle")) {
     const edge = handle.dataset.edge;
-    handle.addEventListener("pointerenter", event => {
-      if (!sizeDrag && event.pointerType !== "touch") resizeTooltip(edge, art.width, art.height, art.getBoundingClientRect());
-    });
-    handle.addEventListener("pointerleave", () => { if (!sizeDrag) $("#resize-tooltip").hidden = true; });
     handle.addEventListener("pointerdown", event => {
       if (!ready || busy || playing || sizeDrag || event.button !== 0) return;
       event.preventDefault();

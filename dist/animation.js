@@ -180,9 +180,10 @@ function renderTimeline() {
     add.dataset.frame = "add";
     add.title = "Add a hold frame";
     add.setAttribute("aria-label", add.title);
-    add.innerHTML = '<span data-icon="plus"></span>';
+    const empty = document.createElement("span");
+    empty.className = "frame-bar";
+    add.append(empty);
     strip.append(add);
-    renderIcons(add);
     renderedStripLength = frames.length;
     if (existingFocus !== null) strip.querySelector('[data-frame="' + existingFocus + '"]')?.focus({ preventScroll: true });
   }
@@ -205,6 +206,7 @@ function renderTimeline() {
   }
   play.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
   play.disabled = frames.length < 2;
+  $("#delete-frame").disabled = frames.length < 2;
   $(".stage").classList.toggle("is-playing", playing);
   if (frameGridOpen) renderFrameGrid();
 }
@@ -292,7 +294,7 @@ function initTimeline() {
     if (!button || !current || button.dataset.frame === "add") return;
     event.preventDefault();
     hideFramePreview();
-    showMenu(button, [["Delete frame", () => void editFrames("delete", Number(button.dataset.frame)), "", current.frames.length === 1]]);
+    void editFrames("delete", Number(button.dataset.frame));
   });
   strip.addEventListener("pointerover", event => {
     if (event.pointerType !== "touch") showFramePreview(event.target.closest("[data-frame]"));
@@ -304,6 +306,12 @@ function initTimeline() {
   $("#frame-grid").addEventListener("click", event => {
     const button = event.target.closest("[data-grid-frame]");
     if (button) void selectFrame(Number(button.dataset.gridFrame));
+  });
+  $("#frame-grid").addEventListener("contextmenu", event => {
+    const button = event.target.closest("[data-grid-frame]");
+    if (!button) return;
+    event.preventDefault();
+    void editFrames("delete", Number(button.dataset.gridFrame));
   });
   $("#frame-speed").addEventListener("change", event => {
     if (!current || busy) return;

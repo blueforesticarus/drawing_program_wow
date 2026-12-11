@@ -58,8 +58,8 @@ def package(build, dist):
 <key>CFBundleExecutable</key><string>PixelDesk</string>
 <key>CFBundleIconFile</key><string>PixelDesk.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.0.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.1.0</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
@@ -98,7 +98,7 @@ Terminal=false
 Categories=Graphics;RasterGraphics;
 """)
     (linux / "DEBIAN/control").write_text("""Package: pixel-desk
-Version: 2.0.0
+Version: 2.1.0
 Section: graphics
 Priority: optional
 Architecture: amd64

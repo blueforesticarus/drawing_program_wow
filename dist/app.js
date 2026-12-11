@@ -9,49 +9,50 @@ const viewport = $("#viewport");
 const sheet = $("#sheet");
 const modal = $("#modal");
 const store = window.DrawingStore;
-// Each path is a 16-pixel grid traced from the original tool symbol.
+// Pixelarticons for common controls, with matching raster-tool symbols.
 const icons = {
-  pencil: "M10 2h2v1h-2zM9 3h4v1h-4zM8 4h6v1h-6zM7 5h2v1h-2zM10 5h4v1h-4zM6 6h2v1h-2zM11 6h2v1h-2zM5 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM9 8h2v1h-2zM3 9h2v1h-2zM8 9h2v1h-2zM2 10h2v1h-2zM7 10h2v1h-2zM2 11h3v1h-3zM6 11h2v1h-2zM2 12h5v1h-5zM1 13h5v1h-5zM2 14h1v1h-1z",
-  brush: "M12 1h2v1h-2zM11 2h4v1h-4zM10 3h2v1h-2zM13 3h2v1h-2zM9 4h2v1h-2zM12 4h2v1h-2zM8 5h2v1h-2zM12 5h2v1h-2zM7 6h2v1h-2zM11 6h2v1h-2zM6 7h2v1h-2zM10 7h2v1h-2zM6 8h2v1h-2zM9 8h2v1h-2zM3 9h4v1h-4zM8 9h2v1h-2zM2 10h7v1h-7zM2 11h2v1h-2zM6 11h2v1h-2zM2 12h1v1h-1zM6 12h2v1h-2zM1 13h7v1h-7zM1 14h5v1h-5z",
-  spray: "M11 1h1v1h-1zM11 2h1v1h-1zM13 3h1v1h-1zM5 4h4v1h-4zM11 4h1v1h-1zM5 5h4v1h-4zM13 5h1v1h-1zM4 6h6v1h-6zM13 6h1v1h-1zM3 7h3v1h-3zM8 7h3v1h-3zM3 8h2v1h-2zM9 8h2v1h-2zM3 9h2v1h-2zM9 9h2v1h-2zM3 10h2v1h-2zM9 10h2v1h-2zM3 11h2v1h-2zM9 11h2v1h-2zM3 12h2v1h-2zM9 12h2v1h-2zM3 13h8v1h-8zM4 14h6v1h-6z",
-  eraser: "M8 2h4v1h-4zM7 3h2v1h-2zM10 3h3v1h-3zM6 4h2v1h-2zM11 4h3v1h-3zM5 5h2v1h-2zM12 5h2v1h-2zM4 6h3v1h-3zM13 6h1v1h-1zM3 7h2v1h-2zM6 7h2v1h-2zM12 7h2v1h-2zM2 8h2v1h-2zM7 8h2v1h-2zM11 8h2v1h-2zM2 9h1v1h-1zM8 9h4v1h-4zM2 10h2v1h-2zM9 10h2v1h-2zM2 11h3v1h-3zM8 11h3v1h-3zM3 12h3v1h-3zM7 12h3v1h-3zM4 13h11v1h-11z",
-  fill: "M4 2h2v1h-2zM4 3h5v1h-5zM5 4h5v1h-5zM4 5h7v1h-7zM3 6h2v1h-2zM7 6h5v1h-5zM2 7h2v1h-2zM10 7h3v1h-3zM1 8h12v1h-12zM2 9h2v1h-2zM10 9h4v1h-4zM2 10h2v1h-2zM10 10h5v1h-5zM3 11h2v1h-2zM9 11h2v1h-2zM12 11h3v1h-3zM4 12h2v1h-2zM8 12h2v1h-2zM11 12h2v1h-2zM14 12h1v1h-1zM5 13h4v1h-4zM11 13h4v1h-4zM12 14h2v1h-2z",
-  picker: "M10 1h3v1h-3zM9 2h5v1h-5zM8 3h2v1h-2zM13 3h1v1h-1zM7 4h2v1h-2zM13 4h1v1h-1zM6 5h3v1h-3zM12 5h2v1h-2zM5 6h2v1h-2zM8 6h2v1h-2zM11 6h2v1h-2zM4 7h2v1h-2zM9 7h4v1h-4zM3 8h2v1h-2zM8 8h4v1h-4zM2 9h2v1h-2zM7 9h3v1h-3zM2 10h1v1h-1zM6 10h3v1h-3zM2 11h1v1h-1zM5 11h3v1h-3zM1 12h6v1h-6zM1 13h4v1h-4z",
-  select: "M3 2h6v1h-6zM10 2h3v1h-3zM2 3h2v1h-2zM12 3h2v1h-2zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h2v1h-2zM12 12h2v1h-2zM3 13h3v1h-3zM7 13h6v1h-6z",
-  lasso: "M9 2h4v1h-4zM7 3h2v1h-2zM12 3h2v1h-2zM3 4h5v1h-5zM13 4h1v1h-1zM3 5h1v1h-1zM13 5h2v1h-2zM2 6h1v1h-1zM13 6h2v1h-2zM2 7h1v1h-1zM13 7h2v1h-2zM2 8h1v1h-1zM12 8h2v1h-2zM2 9h2v1h-2zM12 9h2v1h-2zM3 10h3v1h-3zM9 10h3v1h-3zM5 11h6v1h-6zM6 12h1v1h-1zM6 13h2v1h-2zM7 14h2v1h-2z",
-  text: "M3 2h10v1h-10zM3 3h1v1h-1zM7 3h2v1h-2zM12 3h1v1h-1zM3 4h1v1h-1zM7 4h2v1h-2zM12 4h1v1h-1zM7 5h2v1h-2zM7 6h2v1h-2zM7 7h2v1h-2zM7 8h2v1h-2zM7 9h2v1h-2zM7 10h2v1h-2zM7 11h2v1h-2zM7 12h2v1h-2zM5 13h6v1h-6z",
-  line: "M11 3h2v1h-2zM10 4h3v1h-3zM9 5h3v1h-3zM8 6h3v1h-3zM7 7h3v1h-3zM6 8h3v1h-3zM5 9h3v1h-3zM4 10h3v1h-3zM3 11h3v1h-3zM3 12h2v1h-2z",
-  curve: "M12 4h2v1h-2zM12 5h2v1h-2zM12 6h2v1h-2zM4 7h4v1h-4zM11 7h2v1h-2zM3 8h9v1h-9zM3 9h1v1h-1zM2 10h2v1h-2zM2 11h2v1h-2zM2 12h1v1h-1z",
-  rectangle: "M2 3h11v1h-11zM2 4h12v1h-12zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h12v1h-12zM3 12h10v1h-10z",
-  rounded: "M4 3h8v1h-8zM3 4h10v1h-10zM2 5h2v1h-2zM12 5h2v1h-2zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h2v1h-2zM12 10h2v1h-2zM3 11h10v1h-10zM4 12h8v1h-8z",
-  ellipse: "M6 3h4v1h-4zM4 4h8v1h-8zM3 5h2v1h-2zM11 5h2v1h-2zM2 6h2v1h-2zM12 6h2v1h-2zM2 7h2v1h-2zM12 7h2v1h-2zM2 8h2v1h-2zM12 8h2v1h-2zM2 9h2v1h-2zM12 9h2v1h-2zM3 10h2v1h-2zM11 10h2v1h-2zM4 11h8v1h-8zM6 12h4v1h-4z",
-  polygon: "M4 3h4v1h-4zM4 4h6v1h-6zM4 5h1v1h-1zM8 5h3v1h-3zM3 6h2v1h-2zM10 6h2v1h-2zM3 7h2v1h-2zM10 7h2v1h-2zM3 8h1v1h-1zM11 8h2v1h-2zM2 9h2v1h-2zM12 9h1v1h-1zM2 10h2v1h-2zM12 10h2v1h-2zM3 11h3v1h-3zM10 11h3v1h-3zM5 12h6v1h-6zM7 13h2v1h-2z",
-  magnifier: "M5 2h3v1h-3zM4 3h6v1h-6zM3 4h2v1h-2zM6 4h1v1h-1zM9 4h1v1h-1zM2 5h2v1h-2zM6 5h1v1h-1zM9 5h2v1h-2zM2 6h9v1h-9zM2 7h2v1h-2zM6 7h2v1h-2zM9 7h2v1h-2zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h2v1h-2zM3 9h8v1h-8zM5 10h7v1h-7zM10 11h3v1h-3zM11 12h3v1h-3zM12 13h2v1h-2z",
-  hand: "M7 1h3v1h-3zM6 2h5v1h-5zM5 3h3v1h-3zM9 3h3v1h-3zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h2v1h-2zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h3v1h-3zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM3 7h3v1h-3zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM2 8h4v1h-4zM11 8h1v1h-1zM13 8h1v1h-1zM2 9h2v1h-2zM13 9h1v1h-1zM3 10h1v1h-1zM12 10h2v1h-2zM3 11h2v1h-2zM12 11h2v1h-2zM4 12h2v1h-2zM12 12h1v1h-1zM5 13h8v1h-8zM7 14h4v1h-4z",
-  file: "M4 1h6v1h-6zM3 2h8v1h-8zM3 3h2v1h-2zM9 3h3v1h-3zM3 4h2v1h-2zM9 4h1v1h-1zM11 4h2v1h-2zM3 5h2v1h-2zM9 5h4v1h-4zM3 6h2v1h-2zM9 6h4v1h-4zM3 7h2v1h-2zM12 7h1v1h-1zM3 8h2v1h-2zM12 8h1v1h-1zM3 9h2v1h-2zM12 9h1v1h-1zM3 10h2v1h-2zM12 10h1v1h-1zM3 11h2v1h-2zM12 11h1v1h-1zM3 12h2v1h-2zM12 12h1v1h-1zM3 13h10v1h-10zM4 14h9v1h-9z",
-  theme: "M5 2h6v1h-6zM4 3h3v1h-3zM9 3h3v1h-3zM3 4h2v1h-2zM8 4h2v1h-2zM11 4h2v1h-2zM2 5h2v1h-2zM5 5h2v1h-2zM12 5h2v1h-2zM2 6h2v1h-2zM11 6h3v1h-3zM2 7h1v1h-1zM4 7h1v1h-1zM12 7h2v1h-2zM2 8h1v1h-1zM12 8h2v1h-2zM2 9h2v1h-2zM9 9h4v1h-4zM2 10h2v1h-2zM8 10h3v1h-3zM3 11h2v1h-2zM9 11h2v1h-2zM4 12h3v1h-3zM9 12h2v1h-2zM5 13h5v1h-5z",
-  download: "M7 2h2v1h-2zM7 3h2v1h-2zM7 4h2v1h-2zM7 5h2v1h-2zM7 6h2v1h-2zM5 7h6v1h-6zM5 8h6v1h-6zM6 9h4v1h-4zM3 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h10v1h-10z",
-  undo: "M4 3h2v1h-2zM3 4h2v1h-2zM2 5h2v1h-2zM1 6h10v1h-10zM2 7h3v1h-3zM10 7h2v1h-2zM3 8h2v1h-2zM11 8h2v1h-2zM4 9h2v1h-2zM12 9h1v1h-1zM5 10h1v1h-1zM12 10h1v1h-1zM11 11h2v1h-2zM10 12h2v1h-2zM7 13h4v1h-4z",
-  redo: "M10 3h2v1h-2zM11 4h2v1h-2zM12 5h2v1h-2zM5 6h10v1h-10zM4 7h2v1h-2zM11 7h3v1h-3zM3 8h2v1h-2zM11 8h2v1h-2zM3 9h1v1h-1zM10 9h2v1h-2zM3 10h1v1h-1zM10 10h1v1h-1zM3 11h2v1h-2zM4 12h2v1h-2zM5 13h4v1h-4z",
-  save: "M3 2h9v1h-9zM3 3h1v1h-1zM5 3h2v1h-2zM10 3h3v1h-3zM3 4h1v1h-1zM5 4h2v1h-2zM10 4h1v1h-1zM12 4h2v1h-2zM3 5h1v1h-1zM5 5h6v1h-6zM13 5h1v1h-1zM3 6h1v1h-1zM6 6h5v1h-5zM13 6h1v1h-1zM3 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM5 8h7v1h-7zM13 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM10 9h2v1h-2zM13 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM3 12h3v1h-3zM10 12h4v1h-4zM3 13h11v1h-11z",
-  library: "M5 2h7v1h-7zM3 4h10v1h-10zM3 5h2v1h-2zM12 5h2v1h-2zM3 6h1v1h-1zM13 6h1v1h-1zM3 7h1v1h-1zM5 7h2v1h-2zM13 7h1v1h-1zM3 8h1v1h-1zM5 8h2v1h-2zM9 8h3v1h-3zM13 8h1v1h-1zM3 9h11v1h-11zM3 10h2v1h-2zM7 10h2v1h-2zM11 10h3v1h-3zM2 11h2v1h-2zM12 11h2v1h-2zM3 12h2v1h-2zM12 12h2v1h-2zM3 13h10v1h-10z",
-  local: "M2 3h12v1h-12zM2 4h2v1h-2zM12 4h2v1h-2zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h2v1h-2zM7 10h2v1h-2zM12 10h2v1h-2zM3 11h10v1h-10zM7 12h2v1h-2zM6 13h4v1h-4zM6 14h4v1h-4z",
-  plus: "M7 3h2v1h-2zM7 4h2v1h-2zM7 5h2v1h-2zM7 6h2v1h-2zM3 7h10v1h-10zM3 8h10v1h-10zM7 9h2v1h-2zM7 10h2v1h-2zM7 11h2v1h-2zM7 12h2v1h-2z",
-  close: "M3 4h3v1h-3zM10 4h2v1h-2zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM6 7h4v1h-4zM6 8h4v1h-4zM5 9h6v1h-6zM4 10h3v1h-3zM9 10h3v1h-3zM3 11h3v1h-3zM10 11h2v1h-2z",
-  swap: "M9 2h2v1h-2zM10 3h2v1h-2zM10 4h3v1h-3zM2 5h11v1h-11zM10 6h3v1h-3zM9 7h3v1h-3zM4 8h2v1h-2zM3 9h3v1h-3zM3 10h11v1h-11zM3 11h3v1h-3zM4 12h2v1h-2zM5 13h2v1h-2z",
-  keyboard: "M2 3h12v1h-12zM1 4h14v1h-14zM1 5h2v1h-2zM13 5h2v1h-2zM1 6h2v1h-2zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h4v1h-4zM13 6h2v1h-2zM1 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM4 9h1v1h-1zM6 9h6v1h-6zM13 9h2v1h-2zM1 10h2v1h-2zM13 10h2v1h-2zM1 11h14v1h-14zM2 12h12v1h-12z",
-  fit: "M2 2h5v1h-5zM9 2h5v1h-5zM2 3h2v1h-2zM12 3h2v1h-2zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM5 5h6v1h-6zM13 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM5 10h6v1h-6zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h2v1h-2zM12 12h2v1h-2zM2 13h5v1h-5zM9 13h5v1h-5z",
-  play: "M5 3h2v1h-2zM5 4h4v1h-4zM5 5h1v1h-1zM7 5h3v1h-3zM5 6h1v1h-1zM9 6h3v1h-3zM5 7h1v1h-1zM10 7h3v1h-3zM5 8h1v1h-1zM10 8h3v1h-3zM5 9h1v1h-1zM9 9h3v1h-3zM5 10h1v1h-1zM7 10h3v1h-3zM5 11h4v1h-4zM5 12h2v1h-2z",
-  pause: "M5 2h1v1h-1zM10 2h1v1h-1zM4 3h2v1h-2zM10 3h2v1h-2zM4 4h2v1h-2zM10 4h2v1h-2zM4 5h2v1h-2zM10 5h2v1h-2zM4 6h2v1h-2zM10 6h2v1h-2zM4 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2zM4 9h2v1h-2zM10 9h2v1h-2zM4 10h2v1h-2zM10 10h2v1h-2zM4 11h2v1h-2zM10 11h2v1h-2zM4 12h2v1h-2zM10 12h2v1h-2zM5 13h1v1h-1zM10 13h1v1h-1z",
-  prev: "M3 3h1v1h-1zM11 3h1v1h-1zM3 4h1v1h-1zM10 4h3v1h-3zM3 5h1v1h-1zM8 5h5v1h-5zM3 6h1v1h-1zM6 6h3v1h-3zM11 6h2v1h-2zM3 7h1v1h-1zM5 7h3v1h-3zM11 7h2v1h-2zM3 8h1v1h-1zM5 8h3v1h-3zM11 8h2v1h-2zM3 9h1v1h-1zM6 9h3v1h-3zM11 9h2v1h-2zM3 10h1v1h-1zM8 10h5v1h-5zM3 11h1v1h-1zM10 11h3v1h-3zM3 12h1v1h-1zM11 12h1v1h-1z",
-  next: "M4 3h1v1h-1zM12 3h1v1h-1zM3 4h3v1h-3zM12 4h1v1h-1zM3 5h5v1h-5zM12 5h1v1h-1zM3 6h2v1h-2zM7 6h3v1h-3zM12 6h1v1h-1zM3 7h2v1h-2zM8 7h3v1h-3zM12 7h1v1h-1zM3 8h2v1h-2zM8 8h3v1h-3zM12 8h1v1h-1zM3 9h2v1h-2zM7 9h3v1h-3zM12 9h1v1h-1zM3 10h5v1h-5zM12 10h1v1h-1zM3 11h3v1h-3zM12 11h1v1h-1zM4 12h1v1h-1zM12 12h1v1h-1z",
-  lightbox: "M2 1h8v1h-8zM1 2h10v1h-10zM1 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM1 5h2v1h-2zM5 5h10v1h-10zM1 6h2v1h-2zM5 6h1v1h-1zM9 6h2v1h-2zM13 6h2v1h-2zM1 7h2v1h-2zM5 7h1v1h-1zM9 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM5 8h1v1h-1zM9 8h2v1h-2zM13 8h2v1h-2zM1 9h10v1h-10zM13 9h2v1h-2zM2 10h9v1h-9zM13 10h2v1h-2zM5 11h1v1h-1zM7 11h8v1h-8zM5 12h1v1h-1zM13 12h2v1h-2zM5 13h10v1h-10zM5 14h9v1h-9z",
-  "frame-grid": "M2 2h5v1h-5zM9 2h5v1h-5zM2 3h2v1h-2zM6 3h1v1h-1zM9 3h1v1h-1zM12 3h2v1h-2zM2 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM13 5h1v1h-1zM2 6h5v1h-5zM9 6h5v1h-5zM2 9h5v1h-5zM9 9h5v1h-5zM2 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1zM2 12h2v1h-2zM6 12h1v1h-1zM9 12h1v1h-1zM12 12h2v1h-2zM2 13h5v1h-5zM9 13h5v1h-5z",
-  move: "M6 2h4v1h-4zM5 3h5v1h-5zM7 4h2v1h-2zM7 5h2v1h-2zM2 6h2v1h-2zM7 6h2v1h-2zM11 6h3v1h-3zM1 7h14v1h-14zM1 8h14v1h-14zM2 9h2v1h-2zM7 9h2v1h-2zM11 9h3v1h-3zM7 10h2v1h-2zM7 11h2v1h-2zM5 12h5v1h-5zM6 13h4v1h-4z",
-  rotate: "M5 2h6v1h-6zM2 3h5v1h-5zM9 3h3v1h-3zM2 4h3v1h-3zM11 4h2v1h-2zM2 5h2v1h-2zM12 5h1v1h-1zM2 6h2v1h-2zM12 6h2v1h-2zM2 7h5v1h-5zM12 7h2v1h-2zM12 8h2v1h-2zM12 9h2v1h-2zM12 10h1v1h-1zM11 11h2v1h-2zM9 12h3v1h-3zM7 13h4v1h-4z",
-  resize: "M7 3h6v1h-6zM10 4h3v1h-3zM9 5h4v1h-4zM8 6h3v1h-3zM12 6h1v1h-1zM3 7h1v1h-1zM7 7h3v1h-3zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h3v1h-3zM12 8h1v1h-1zM3 9h1v1h-1zM5 9h3v1h-3zM3 10h4v1h-4zM3 11h3v1h-3zM3 12h6v1h-6z",
-  check: "M13 3h1v1h-1zM12 4h2v1h-2zM11 5h2v1h-2zM10 6h2v1h-2zM2 7h1v1h-1zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h2v1h-2zM7 9h2v1h-2zM4 10h4v1h-4zM5 11h2v1h-2z",
-  more: "M3 7h1v1h-1zM7 7h2v1h-2zM12 7h2v1h-2zM3 8h1v1h-1zM7 8h2v1h-2zM12 8h2v1h-2z",
+  pencil: '<path d="M4 16H6V18H8V20H10V22H2V14H4V16ZM12 20H10V18H12V20ZM14 18H12V16H14V18ZM10 16H8V14H10V16ZM16 16H14V14H16V16ZM6 14H4V12H6V14ZM12 14H10V12H12V14ZM18 14H16V12H18V14ZM8 12H6V10H8V12ZM14 12H12V10H14V12ZM20 12H18V10H20V12ZM10 10H8V8H10V10ZM18 10H16V8H18V10ZM22 10H20V8H22V10ZM12 8H10V6H12V8ZM16 8H14V6H16V8ZM20 8H18V6H20V8ZM14 6H12V4H14V6ZM18 6H16V4H18V6ZM16 4H14V2H16V4Z"/>',
+  brush: '<path d="M5 2h12v2H5zm0 2h2v10H5zm12-2h2v12h-2z"/><path d="M13 2h2v6h-2zM9 2h2v4H9zm-4 8h14v2H5zm0 4h14v2H5zm4 2h2v4H9zm4 0h2v4h-2zm-4 4h6v2H9z"/>',
+  spray: '<path d="M9 3h4v4H9zM7 7h8v2H7zM5 21h12v2H5zM15 9h2v12h-2zM5 9h2v12H5zm4 8h6v2H9z"/><path d="M9 13h2v6H9z"/><path d="M9 13h8v2H9zm6-10h2v2h-2zm2-2h2v2h-2zm0 4h2v2h-2z"/>',
+  eraser: '<path d="M15 18h6v2H7v-2h6v-2h2v2Zm-8 0H5v-2h2v2Zm-2-2H3v-2h2v2Zm12 0h-2v-2h2v2ZM7 14H5v-2h2v2Zm8 0h-2v-2h2v2Zm4 0h-2v-2h2v2ZM9 12H7v-2h2v2Zm4 0h-2v-2h2v2Zm8 0h-2v-2h2v2Zm-10-2H9V8h2v2Zm8 0h-2V8h2v2Zm-6-2h-2V6h2v2Zm4 0h-2V6h2v2Zm-2-2h-2V4h2v2Z"/>',
+  picker: '<path d="M3 15h2v4H3zm2 4h4v2H5zm0-6h2v2H5zm4 4h2v2H9zm-2-6h2v2H7zm4 4h2v2h-2zM9 9h2v2H9zm4 4h2v2h-2zm-2-6h2v2h-2zM9 5h2v2H9zm2-2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm2-2h2v2h-2zm2 2h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm-2 2h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm-4-4h2v2h-2zm2 2h2v2h-2zM1 19h2v4H1z"/><path d="M1 21h4v2H1z"/>',
+  magnifier: '<path d="M22 22h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-6-2H6v-2h8v2Zm4 0h-2v-2h2v2ZM6 16H4v-2h2v2Zm10 0h-2v-2h2v2ZM4 14H2V6h2v8Zm7-5h3v2h-3v3H9v-3H6V9h3V6h2v3Zm7 5h-2V6h2v8ZM6 6H4V4h2v2Zm10 0h-2V4h2v2Zm-2-2H6V2h8v2Z"/>',
+  hand: '<path d="M21 7h2v5h-2zm-4-2h2v7h-2zm-4-2h2v8h-2zM9 3h2v8H9zM5 5h2v8H5zm14 0h2v2h-2zm-4-2h2v2h-2zm-4-2h2v2h-2zM7 3h2v2H7zm-4 8h2v2H3zm-2 2h2v2H1zm0 2h2v2H1zm2 2h2v2H3zm2 2h2v2H5zm2 2h12v2H7zm12-2h2v2h-2zm2-7h2v7h-2zM5 13h2v2H5zm2 2h2v2H7z"/>',
+  file: '<path d="M6 4H4v16h2zm10-2H4v2h12zm4 4h-2v14h2zm0 14H4v2h16zM16 4h2v2h-2zm-4 0h2v6h-2z"/><path d="M12 8h6v2h-6zm-4 8h8v2H8zm0-4h8v2H8zm0-4h2v2H8z"/>',
+  theme: '<path d="M12 2h10v2H12zm2 18h8v2h-8zM4 20h10v2H4zm8-16h2v16h-2zm8 0h2v16h-2zM2 14h2v8H2zm2 0h8v2H4zm12 2h2v2h-2zM6 12h2v2H6zm-2-2h2v2H4zm2-2h2v2H6zm2-2h2v2H8zm2 2h2v2h-2z"/>',
+  download: '<path d="M21 15v4h-2v-4zm0 4v2H3v-2zM5 15v4H3v-4zm8-12v14h-2V3z"/><path d="M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z"/><path d="M15 11v2h2v-2z"/>',
+  undo: '<path d="M10 14H8v-2H6v-2H4V8h2V6h2V4h2v4h10v12h-8v-2h6v-8h-8v4Z"/>',
+  redo: '<path d="M20 8H6v2h14zM4 8h2v12H4zm2 10h6v2H6z"/><path d="M18 6h-2v6h2zm-2-2h-2v8h2zm0 8h-2v2h2z"/>',
+  save: '<path d="M16 20V14H8V20H16ZM12 10H6V6H12V10ZM20 6H18V4H20V6ZM20 20V6H22V22H2V2H18V4H4V20H6V12H18V20H20Z"/>',
+  library: '<path d="M5 2h18v2H5zm0 14h18v2H5zm-4 4h18v2H1zM5 4h2v12H5zM1 8h2v12H1zm20-4h2v12h-2zm-4 6h2v2h-2zm2 2h2v2h-2zm-4 0h2v2h-2zm-2 2h2v2h-2zm-2-8h2v2h-2zM9 8h2v2H9zm2 2h2v2h-2zm2-2h2v2h-2zM1 6h4v2H1zm16 12h2v2h-2z"/>',
+  local: '<path d="M2 2h20v2H2zm0 14h20v2H2zM2 4h2v12H2zm18 0h2v12h-2zm-9 14h2v2h-2zm-3 2h8v2H8z"/>',
+  plus: '<path d="M13 11h7v2h-7v7h-2v-7H4v-2h7V4h2v7Z"/>',
+  minus: '<path d="M4 11h16v2H4z"/>',
+  close: '<path d="M6 20H4v-2h2v2Zm14-2h2v2h-6v-2h2v-2h2v2ZM8 18H6v-2h2v2Zm8 0h-2v-2h2v2Zm-6-2H8v-2h2v2Zm4 0h-2v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2h-2v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H8v-2h2v2Zm4 0h-2v-2h2v2Zm-6-2H6V8h2v2Zm4 0h-2V8h2v2Zm4 0h-2V8h2v2ZM8 6H6v2H4V6H2V4h6v2Zm2 2H8V6h2v2Zm8 0h-2V6h2v2Zm2-2h-2V4h2v2Z"/>',
+  swap: '<path d="M5 21H3v-2h2v2Zm16 0h-6v-2h2v-2h2v-2h2v6ZM7 19H5v-2h2v2Zm2-2H7v-2h2v2Zm8 0h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-2-2h-2v-2h2v2Zm-2-2H9V9h2v2Zm4 0h-2V9h2v2ZM9 9H7V7h2v2Zm8 0h-2V7h2v2Zm4-6v6h-2V7h-2V5h-2V3h6ZM7 7H5V5h2v2ZM5 5H3V3h2v2Z"/>',
+  keyboard: '<path d="M3 5v14h18V5H3Zm15 12H6v-2h12v2Zm-9-4H7v-2h2v2Zm4 0h-2v-2h2v2Zm4 0h-2v-2h2v2ZM7 9H5V7h2v2Zm4 0H9V7h2v2Zm4 0h-2V7h2v2Zm4 0h-2V7h2v2Zm4 12H1V3h22v18Z"/>',
+  fit: '<path d="M7 5h10V2h2v3h3v2h-3v10h3v2h-3v3h-2v-3H7v3H5v-3H2v-2h3V7H2V5h3V2h2v3Zm0 12h10V7H7v10Z"/>',
+  play: '<path d="M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z"/>',
+  pause: '<path d="M10 20H4V4h6v16Zm8-16v16h-6V4h6Z"/>',
+  prev: '<path d="M4 4v16H2V4zm18 7v2H6v-2zm-12 2v2H8v-2zm2 2v2h-2v-2zm2 2v2h-2v-2zm-4-8v2H8V9zm2-2v2h-2V7zm2-2v2h-2V5z"/>',
+  next: '<path d="M20 4v16h2V4zM2 11v2h16v-2zm12 2v2h2v-2zm-2 2v2h2v-2zm-2 2v2h2v-2zm4-8v2h2V9zm-2-2v2h2V7zm-2-2v2h2V5z"/>',
+  lightbox: '<path d="M6 6h16v2H6zM2 2h16v2H2zm4 6h2v12H6zM2 4h2v12H2zm4 16h16v2H6zM20 8h2v12h-2zm-4-4h2v2h-2zM2 16h4v2H2z"/>',
+  "frame-grid": '<path d="M4 2h16v2H4zM2 2h2v20H2zm2 9h16v2H4zm16-9h2v20h-2z"/><path d="M11 4h2v18h-2z"/><path d="M4 20h16v2H4z"/>',
+  move: '<path d="M13 2h2v2h2v2h-4v5h5V7h2v2h2v2h2v2h-2v2h-2v2h-2v-4h-5v5h4v2h-2v2h-2v2h-2v-2H9v-2H7v-2h4v-5H6v4H4v-2H2v-2H0v-2h2V9h2V7h2v4h5V6H7V4h2V2h2V0h2v2Z"/>',
+  rotate: '<path d="M19 16H21V18H19V20H17V18H15V16H17V8H13V6H19V16ZM7 6H9V8H7V16H11V18H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10Z"/>',
+  resize: '<path d="M4 13h16v-2H4zm7-8h2V3h-2zM9 7h4V5H9zm4 0h2V5h-2zm2 2h2V7h-2zM7 9h8V7H7zm4 10h2v2h-2zm-2-2h4v2H9zm4 0h2v2h-2zm2-2h2v2h-2zm-8 0h8v2H7z"/>',
+  check: '<path d="M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z"/>',
+  more: '<path d="M1 9h6v2H1zm8 0h6v2H9zm8 0h6v2h-6zM1 11h2v2H1zm8 0h2v2H9zm8 0h2v2h-2zM1 13h6v2H1zm8 0h6v2H9zm8 0h6v2h-6zM5 11h2v2H5zm8 0h2v2h-2zm8 0h2v2h-2z"/>',
+  fill: '<path fill-rule="evenodd" d="M8 3h2v2H8zM10 5h2v2h-2zM6 7h4v2H8v2H6zM12 7h2v2h-2zM14 9h2v2h-2zM16 11h2v2h-2zM4 11h2v4H4zM6 13h10v2H6zM6 15h2v2H6zM14 15h2v2h-2zM8 17h6v2H8zM18 15h2v2h-2zm-1 2h4v4h-4z"/>',
+  select: '<path fill-rule="evenodd" d="M3 4h4v2H5v2H3zm6 0h6v2H9zm8 0h4v4h-2V6h-2zM3 10h2v4H3zm16 0h2v4h-2zM3 16h2v2h2v2H3zm6 2h6v2H9zm8 0h2v-2h2v4h-4z"/>',
+  lasso: '<path fill-rule="evenodd" d="M5 5h4v2H5zm6-2h6v2h-6zm6 2h4v2h-4zm2 2h2v6h-2zM3 7h2v6H3zm2 6h4v2H5zm12 0h2v2h-2zm-8 2h8v2H9zm0 2h2v3H9zm2 3h4v2h-4z"/>',
+  text: '<path fill-rule="evenodd" d="M4 4h16v5h-2V6h-5v12h3v2H8v-2h3V6H6v3H4z"/>',
+  line: '<path fill-rule="evenodd" d="M4 18h4v2H4zm2-2h4v2H6zm2-2h4v2H8zm2-2h4v2h-4zm2-2h4v2h-4zm2-2h4v2h-4zm2-2h4v2h-4zm2-2h2v2h-2z"/>',
+  curve: '<path fill-rule="evenodd" d="M3 17h4v2H3zm2-4h2v4H5zm2-4h2v4H7zm2-2h4v2H9zm4 2h2v4h-2zm2 4h4v2h-4zm4-4h2v4h-2zm0-4h2v4h-2z"/>',
+  rectangle: '<path fill-rule="evenodd" d="M2 5h20v14H2zm2 2v10h16V7z"/>',
+  rounded: '<path fill-rule="evenodd" d="M6 5h12v2H6zM4 7h2v2H4zM2 9h2v6H2zm2 6h2v2H4zm2 2h12v2H6zm12-10h2v2h-2zm2 2h2v6h-2zm-2 6h2v2h-2z"/>',
+  ellipse: '<path fill-rule="evenodd" d="M7 5h10v2H7zM4 7h3v2H4zm13 0h3v2h-3zM2 9h2v6H2zm18 0h2v6h-2zM4 15h3v2H4zm13 0h3v2h-3zM7 17h10v2H7z"/>',
+  polygon: '<path fill-rule="evenodd" d="M6 4h5v2H6zm5 2h5v2h-5zm5 2h2v4h-2zm2 4h3v5h-3zm-2 5h3v2h-3zm-5 2h5v2h-5zm-5-2h5v2H6zm-3-3h3v3H3zm0-4h2v4H3zm2-4h2v4H5z"/>',
 };
 const tools = [
   ["pencil", "Pencil", "P"], ["brush", "Brush", "B"], ["spray", "Airbrush", "J"],
@@ -93,6 +94,7 @@ let polygon;
 let textEdit;
 let copied;
 let colorTarget;
+let renameEditor;
 let menuAnchor;
 let menus;
 const records = new Map();
@@ -101,7 +103,7 @@ const maxSide = 4096;
 const maxHistory = 40 * 1024 * 1024;
 
 function iconMarkup(name) {
-  return icons[name] ? '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="' + icons[name] + '"/></svg>' : "";
+  return icons[name] ? '<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">' + icons[name] + '</svg>' : "";
 }
 
 function renderIcons(root = document) {
@@ -228,6 +230,7 @@ function persist({ metadataOnly = false } = {}) {
   });
 }
 function renderLibrary() {
+  if (renameEditor?.location === "card") return;
   const list = $("#drawing-list");
   list.replaceChildren();
   for (const record of [...records.values()].sort((a, b) => b.updated - a.updated)) {
@@ -1000,23 +1003,69 @@ function dimensionsModal(create) {
   } });
   if (create) $("#new-name").select();
 }
-function renameDrawing(id = current?.id) {
+function renameDrawing(id = current?.id, location = "title") {
+  if (!records.has(id) || busy) return;
+  if (renameEditor?.id === id && renameEditor.location === location) {
+    renameEditor.input.focus();
+    return;
+  }
+  renameEditor?.finish(true);
+  pauseFrames(false);
+  commitTransient();
   const record = records.get(id);
-  if (!record) return;
-  showModal("Rename drawing", '<div class="field"><label for="rename">Drawing name</label><input id="rename" maxlength="80" name="name" required></div>', { label: "Rename", onSubmit: values => {
-    const name = drawingName(values.get("name"));
-    if (current?.id === id) {
+  const button = location === "card"
+    ? [...$("#drawing-list").querySelectorAll("[data-drawing]")].find(button => button.dataset.drawing === id)
+    : $("#drawing-name");
+  if (!button) return;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "inline-name";
+  input.maxLength = 80;
+  input.value = record.name;
+  input.setAttribute("aria-label", "Drawing name");
+  if (location === "card") {
+    const field = document.createElement("div");
+    field.className = "drawing-open editing-name";
+    field.append(button.querySelector("img"), input);
+    button.replaceWith(field);
+  } else {
+    button.hidden = true;
+    button.after(input);
+  }
+  const finish = (save, restoreFocus = false) => {
+    if (renameEditor?.input !== input) return;
+    renameEditor = null;
+    if (location === "title") {
+      input.remove();
+      button.hidden = false;
+    }
+    const name = input.value.trim() || record.name;
+    if (save && name !== record.name && current?.id === id) {
       current = { ...current, name };
       persist({ metadataOnly: true });
     } else {
-      const modified = { ...records.get(id), name, updated: revision() };
-      records.set(id, modified);
-      void store.write(modified).then(saved => { if (!saved) notify("The name could not be saved."); });
+      if (save && name !== record.name) {
+        const modified = { ...records.get(id), name, updated: revision() };
+        records.set(id, modified);
+        void store.write(modified).then(saved => { if (!saved) notify("The name could not be saved."); });
+      }
       renderLibrary();
     }
-  } });
-  $("#rename").value = record.name;
-  $("#rename").select();
+    if (restoreFocus) {
+      if (location === "title") button.focus({ preventScroll: true });
+      else [...$("#drawing-list").querySelectorAll("[data-drawing-menu]")].find(button => button.dataset.drawingMenu === id)?.focus({ preventScroll: true });
+    }
+  };
+  renameEditor = { id, location, input, finish };
+  input.addEventListener("blur", () => finish(true));
+  input.addEventListener("keydown", event => {
+    if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finish(event.key === "Enter", true);
+  });
+  input.focus({ preventScroll: true });
+  input.select();
 }
 function duplicateDrawing(id = current?.id) {
   if (id === current?.id) commitTransient();
@@ -1271,6 +1320,8 @@ const actions = {
   "cancel-text": cancelText,
   "play-frames": playFrames,
   "frame-grid": toggleFrameGrid,
+  "insert-frame": () => void editFrames("insert", current.activeFrame),
+  "delete-frame": () => void editFrames("delete", current.activeFrame),
   delete: deleteSelection,
   resize: () => dimensionsModal(false),
   crop: cropSelection,
@@ -1336,7 +1387,7 @@ document.addEventListener("click", event => {
   if (button.dataset.drawingMenu) {
     const id = button.dataset.drawingMenu;
     showMenu(button, [
-      ["Rename…", () => renameDrawing(id)],
+      ["Rename…", () => renameDrawing(id, "card")],
       ["Duplicate", () => duplicateDrawing(id)],
       ["Delete…", () => removeDrawing(id)],
     ]);
@@ -1436,13 +1487,19 @@ if (window.ResizeObserver) {
 } else {
   window.addEventListener("resize", () => { updateToolbarLayout(); if (autoFit) fitCanvas(); else renderRulers(); });
 }
-window.addEventListener("pagehide", () => { pauseFrames(); commitTransient(); });
+window.addEventListener("pagehide", () => { renameEditor?.finish(true); pauseFrames(); commitTransient(); });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { pauseFrames(); commitTransient(); }
 });
 async function initialize() {
   applyTheme(theme);
-  if (window.pixelDeskDesktop) document.querySelector('[data-action="downloads"]').hidden = true;
+  if (window.pixelDeskDesktop) {
+    const appIcon = $(".app-icon");
+    appIcon.disabled = true;
+    appIcon.title = "drawing program wow";
+    appIcon.setAttribute("aria-label", appIcon.title);
+    delete appIcon.dataset.action;
+  }
   updateColors();
   setTool(tool);
   initTimeline();
