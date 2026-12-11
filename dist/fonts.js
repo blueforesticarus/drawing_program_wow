@@ -82,9 +82,9 @@ function bestWeights(weights) {
   const closest = target => weights.reduce((best, weight) => Math.abs(weight - target) < Math.abs(best - target) ? weight : best);
   return weights.length ? [...new Set([closest(400), closest(700)])].sort((a, b) => a - b) : [];
 }
-function fontStylesheet([name, , normal, italic]) {
-  const weights = bestWeights(normal);
-  const italics = bestWeights(italic);
+function fontStylesheet([name, , normal, italic], preview = false) {
+  const weights = preview ? bestWeights(normal).slice(0, 1) : bestWeights(normal);
+  const italics = preview ? (weights.length ? [] : bestWeights(italic).slice(0, 1)) : bestWeights(italic);
   let family = name;
   if (italics.length) {
     family += ":ital,wght@" + [...weights.map(weight => "0," + weight), ...italics.map(weight => "1," + weight)].join(";");
@@ -94,6 +94,7 @@ function fontStylesheet([name, , normal, italic]) {
   const endpoint = new URL("https://fonts.googleapis.com/css2");
   endpoint.searchParams.set("family", family);
   endpoint.searchParams.set("display", "swap");
+  if (preview) endpoint.searchParams.set("text", name);
   return endpoint;
 }
 function googleFaceDescriptors(stylesheet) {
@@ -243,6 +244,114 @@ function loadGoogleFontCatalog() {
   });
   return fontCatalog;
 }
+async function loadFontNamePreview(entry, signal, isVisible) {
+  const options = { credentials: "omit", signal };
+  const styles = await fetch(fontStylesheet(entry, true), options);
+  if (!styles.ok) throw new Error("Font preview unavailable");
+  const [descriptor] = googleFaceDescriptors(await styles.text());
+  if (!descriptor || !isVisible()) return;
+  const file = await fetch(descriptor.url, options);
+  if (!file.ok) throw new Error("Font preview unavailable");
+  const bytes = await file.arrayBuffer();
+  if (!isVisible()) return;
+  const alias = "dp-wow-preview-" + entry[0].toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const { weight, style, unicodeRange } = descriptor;
+  return new FontFace(alias, bytes, { weight, style, unicodeRange }).load();
+}
+function watchFontNamePreviews(grid) {
+  const root = grid.closest(".modal-body");
+  const entries = new Map();
+  const visible = new Set();
+  const pending = new Map();
+  const loaded = new Map();
+  const finished = new WeakSet();
+  const observer = window.IntersectionObserver ? new IntersectionObserver(changes => {
+    for (const { target, isIntersecting, intersectionRatio } of changes) {
+      if (!entries.has(target)) continue;
+      if (isIntersecting && intersectionRatio > 0) visible.add(target);
+      else {
+        visible.delete(target);
+        pending.get(target)?.abort();
+      }
+    }
+    loadVisible();
+  }, { root }) : null;
+
+  function isVisible(card) {
+    if (document.hidden || !modal.open || !visible.has(card) || !grid.contains(card)) return false;
+    const clip = root.getBoundingClientRect();
+    const rect = card.getBoundingClientRect();
+    return rect.right > Math.max(0, clip.left) && rect.left < Math.min(innerWidth, clip.right)
+      && rect.bottom > Math.max(0, clip.top) && rect.top < Math.min(innerHeight, clip.bottom);
+  }
+  function paint(card, face) {
+    const name = card.querySelector(".font-card-name");
+    name.style.fontFamily = '"' + face.family + '", sans-serif';
+    name.style.fontWeight = face.weight;
+    name.style.fontStyle = face.style;
+    finished.add(card);
+  }
+  async function load(card, entry) {
+    const controller = new AbortController();
+    pending.set(card, controller);
+    const stillVisible = () => !controller.signal.aborted && isVisible(card);
+    try {
+      const face = await loadFontNamePreview(entry, controller.signal, stillVisible);
+      if (!stillVisible()) return;
+      if (face) {
+        document.fonts.add(face);
+        loaded.set(entry[0], face);
+        paint(card, face);
+      } else {
+        finished.add(card);
+      }
+    } catch {
+      if (!controller.signal.aborted) finished.add(card);
+    } finally {
+      pending.delete(card);
+      loadVisible();
+    }
+  }
+  function loadVisible() {
+    for (const card of visible) {
+      if (!isVisible(card) || finished.has(card) || pending.has(card)) continue;
+      const entry = entries.get(card);
+      const face = loaded.get(entry[0]);
+      if (face) paint(card, face);
+      else if (pending.size < 4) void load(card, entry);
+    }
+  }
+  function onVisibilityChange() {
+    if (document.hidden) {
+      for (const controller of pending.values()) controller.abort();
+    } else {
+      loadVisible();
+    }
+  }
+  function clear() {
+    observer?.disconnect();
+    entries.clear();
+    visible.clear();
+    for (const controller of pending.values()) controller.abort();
+  }
+  function dispose() {
+    clear();
+    for (const face of loaded.values()) document.fonts.delete(face);
+    loaded.clear();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    modal.removeEventListener("close", dispose);
+  }
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  modal.addEventListener("close", dispose, { once: true });
+  return {
+    clear, dispose,
+    observe(card, entry) {
+      if (!observer) return;
+      entries.set(card, entry);
+      observer.observe(card);
+    },
+  };
+}
 function showGoogleFonts() {
   showModal("Google Fonts", `
     <div class="font-toolbar">
@@ -257,17 +366,22 @@ function showGoogleFonts() {
   const grid = $("#google-font-results");
   const status = $("#font-search-status");
   const more = $("#font-more");
+  const previews = watchFontNamePreviews(grid);
   let catalog = [];
   let limit = 24;
   let importing = "";
   let failed = "";
-  $("#font-back").addEventListener("click", showFontPicker);
+  $("#font-back").addEventListener("click", () => {
+    previews.dispose();
+    showFontPicker();
+  });
   search.addEventListener("input", () => { limit = 24; failed = ""; renderResults(); });
   more.addEventListener("click", () => { limit += 24; renderResults(); });
   search.focus();
 
   function renderResults() {
     if (!grid.isConnected) return;
+    previews.clear();
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const matches = catalog.filter(([name, category]) => terms.every(term => (name + " " + category).toLowerCase().includes(term)));
     const cards = matches.slice(0, limit).map(entry => {
@@ -277,6 +391,7 @@ function showGoogleFonts() {
       const card = makeFontCard(name, detail, font?.css);
       card.disabled = Boolean(importing);
       card.setAttribute("aria-label", (font ? "Choose " : "Import ") + name);
+      if (!font && !importing) previews.observe(card, entry);
       card.addEventListener("click", async () => {
         if (font) { chooseTextFont(font.id); return; }
         if (importing) return;
