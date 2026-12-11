@@ -126,9 +126,14 @@ select { appearance: none; field-sizing: content; min-width: 0; text-overflow: e
 .palette-options { display: flex; flex-wrap: wrap; gap: 4px; }
 .palette-options button { max-width: 100%; overflow-wrap: anywhere; }
 .palette-options button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
-.palette-create { display: flex; gap: 4px; }
-.palette-create input { min-width: 0; }
-.palette-create .button { padding: 0 5px; min-height: 25px; }
+.palette-custom, #palette-custom-options { display: grid; gap: 4px; min-width: 0; }
+#palette-custom-options:empty { display: none; }
+.palette-custom > button { justify-self: start; }
+.palette-entry { display: flex; gap: 3px; align-items: center; min-width: 0; }
+.palette-entry .button { min-height: 26px; padding: 2px 5px; }
+.palette-entry .palette-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-entry .palette-name[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+.palette-entry .palette-edit [data-icon] { width: 15px; height: 15px; }
 .palette-generated { display: grid; gap: 5px; border-top: 1px solid var(--border); padding-top: 8px; }
 .statusbar { border-top: 1px solid var(--border); background: var(--surface); display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 8px; padding: 0 6px; color: var(--muted); font-size: .75rem; }
 #save-status { display: flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; font-size: .75rem; }

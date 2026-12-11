@@ -1,14 +1,19 @@
 "use strict";
 
 const similarity = 0.025;
-const similaritySquared = similarity * similarity;
+const shadowSimilarity = 0.07;
+const deepestShadow = 0.08;
+const shadowFadeEnd = 0.15;
 const planeSize = 64 * 64;
-const neighborOffsets = [];
-for (let z = -1; z <= 1; z++) {
-  for (let y = -1; y <= 1; y++) {
-    for (let x = -1; x <= 1; x++) neighborOffsets.push(x + 64 * y + planeSize * z);
+const neighborOffsets = [1, 2, 3].map(radius => {
+  const offsets = [];
+  for (let z = -radius; z <= radius; z++) {
+    for (let y = -radius; y <= radius; y++) {
+      for (let x = -radius; x <= radius; x++) offsets.push(x + 64 * y + planeSize * z);
+    }
   }
-}
+  return offsets;
+});
 const linearChannels = Float64Array.from({ length: 256 }, (_, byte) => {
   const channel = byte / 255;
   return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -60,7 +65,6 @@ function dominantColors(pixels, limit) {
   const frequencies = colorFrequencies(pixels);
   const cells = new Array(planeSize * 64).fill(null);
   const clusters = [];
-  // Oklab neighbors can only be in the same cell or one of the 26 adjacent cells.
   for (const frequency of [...frequencies.keys()].sort((a, b) => b - a)) {
     for (const color of frequencies.get(frequency)) {
       const [l, a, b] = toOKLab(color);
@@ -68,20 +72,28 @@ function dominantColors(pixels, limit) {
       const ai = Math.floor((a + .5) / similarity);
       const bi = Math.floor((b + .5) / similarity);
       const cell = li + ai * 64 + bi * planeSize;
+      // Oklab's cube root stretches distances between nearly black sRGB values.
+      const fade = Math.max(0, Math.min(1, (shadowFadeEnd - l) / (shadowFadeEnd - deepestShadow)));
+      const threshold = similarity + (shadowSimilarity - similarity) * fade;
+      const thresholdSquared = threshold * threshold;
+      const offsets = neighborOffsets[Math.ceil(threshold / similarity) - 1];
       let winner;
-      for (const offset of neighborOffsets) {
+      for (const offset of offsets) {
         const candidates = cells[cell + offset];
         if (!candidates) continue;
         for (const candidate of candidates) {
           if (winner && winner.rank < candidate.rank) break;
           const distance = (candidate.l - l) ** 2 + (candidate.a - a) ** 2 + (candidate.b - b) ** 2;
-          if (distance <= similaritySquared) { winner = candidate; break; }
+          if (distance <= Math.min(thresholdSquared, candidate.thresholdSquared)) {
+            winner = candidate;
+            break;
+          }
         }
       }
       if (winner) {
         winner.count += frequency;
       } else {
-        const cluster = { color, count: frequency, rank: clusters.length, l, a, b };
+        const cluster = { color, count: frequency, rank: clusters.length, l, a, b, thresholdSquared };
         clusters.push(cluster);
         (cells[cell] ||= []).push(cluster);
       }

@@ -13,6 +13,7 @@ const builtInPalettes = [
     "#85498d","#e5addc","#8d593d","#d8b69d","#000000","#c0c0c0",
   ] },
 ];
+const paletteNameLimit = 60;
 let paletteState;
 let canvasColors = [];
 let paletteWorker;
@@ -44,7 +45,7 @@ function initPalettes() {
     canvasLimit: Number.isSafeInteger(saved?.canvasLimit) && saved.canvasLimit > 0 ? saved.canvasLimit : builtInPalettes[0].colors.length,
     custom: (Array.isArray(saved?.custom) ? saved.custom : [])
       .filter(palette => typeof palette?.id === "string" && palette.id.startsWith("custom-") && typeof palette.name === "string" && palette.name.trim())
-      .map(({ id, name, colors }) => ({ id, name: name.trim().slice(0, 60), colors: cleanColors(colors) })),
+      .map(({ id, name, colors }) => ({ id, name: name.trim().slice(0, paletteNameLimit), colors: cleanColors(colors) })),
   };
   paletteState.active = activePalette().id;
   renderPalette();
@@ -55,11 +56,14 @@ function initPalettes() {
     strip.scrollLeft += event.deltaY;
   }, { passive: false });
 }
-function renderPalette() {
-  const palette = activePalette();
+function updatePaletteLabel(palette) {
   const toggle = $("#palette-toggle");
   toggle.textContent = palette.name;
   toggle.title = "Choose palette · " + palette.name;
+}
+function renderPalette() {
+  const palette = activePalette();
+  updatePaletteLabel(palette);
   const strip = $("#palette");
   const focusedColor = strip.contains(document.activeElement) ? document.activeElement.dataset.color : null;
   const swatches = document.createDocumentFragment();
@@ -100,10 +104,10 @@ function selectPalette(id) {
 function showPalettes() {
   showModal("Palettes", `
     <div id="palette-options" class="palette-options"></div>
-    <div class="field"><label for="palette-name">New palette name</label>
-      <div class="palette-create"><input id="palette-name" maxlength="60" required autocomplete="off">
-        <button class="button" type="submit" aria-label="Create palette" title="Create palette"><span data-icon="plus"></span></button></div>
-    </div>
+    <section class="palette-custom" aria-label="Custom palettes">
+      <div id="palette-custom-options"></div>
+      <button id="create-palette" class="button" type="button" aria-label="Create palette"><span data-icon="plus"></span>New palette</button>
+    </section>
     <p class="note">Use + beside a custom palette to add colors.</p>
     <section class="palette-generated" aria-label="Canvas and history">
       <div id="palette-generated-options" class="palette-options"></div>
@@ -116,23 +120,101 @@ function showPalettes() {
     button.textContent = palette.name;
     button.setAttribute("aria-pressed", String(palette.id === paletteState.active));
     button.onclick = () => { selectPalette(palette.id); modal.close(); };
-    $(palette.id === "canvas" || palette.id === "history" ? "#palette-generated-options" : "#palette-options").append(button);
-  }
-  const nameField = $("#palette-name");
-  nameField.oninput = () => nameField.setCustomValidity("");
-  $("#modal-form").onsubmit = event => {
-    event.preventDefault();
-    const name = nameField.value.trim();
-    if (!name || allPalettes().some(palette => palette.name.toLowerCase() === name.toLowerCase())) {
-      nameField.setCustomValidity(name ? "Choose a name that is not already in use." : "Enter a palette name.");
-      nameField.reportValidity();
-      return;
+    if (palette.id.startsWith("custom-")) {
+      $("#palette-custom-options").append(customPaletteRow(palette, button));
+    } else {
+      $(palette.id === "canvas" || palette.id === "history" ? "#palette-generated-options" : "#palette-options").append(button);
     }
+  }
+  renderIcons($("#palette-custom-options"));
+  $("#create-palette").onclick = () => {
+    const used = new Set(allPalettes().map(palette => palette.name.toLowerCase()));
+    let number = paletteState.custom.length + 1;
+    while (used.has(`palette ${number}`)) number++;
     const id = "custom-" + newId();
-    paletteState.custom.push({ id, name, colors: [] });
+    paletteState.custom.push({ id, name: `Palette ${number}`, colors: [] });
     selectPalette(id);
     modal.close();
   };
+}
+function customPaletteRow(palette, select) {
+  const row = document.createElement("div");
+  row.className = "palette-entry";
+  select.classList.add("palette-name");
+  row.append(select);
+  row.insertAdjacentHTML("beforeend", `
+    <button class="button palette-edit" type="button" data-rename><span data-icon="pencil"></span></button>
+    <button class="button palette-edit" type="button" data-delete><span data-icon="close"></span></button>`);
+  const rename = row.querySelector("[data-rename]");
+  const remove = row.querySelector("[data-delete]");
+  function labelButtons() {
+    select.textContent = select.title = palette.name;
+    rename.setAttribute("aria-label", rename.title = "Rename " + palette.name);
+    remove.setAttribute("aria-label", remove.title = "Delete " + palette.name);
+  }
+  labelButtons();
+  rename.onclick = () => {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "inline-name";
+    input.maxLength = paletteNameLimit;
+    input.value = palette.name;
+    input.setAttribute("aria-label", "Palette name");
+    input.enterKeyHint = "done";
+    input.title = "Enter to save · Esc to cancel";
+    select.replaceWith(input);
+    rename.disabled = true;
+    function finish(save, restoreFocus) {
+      if (!row.contains(input)) return;
+      const name = input.value.trim();
+      const taken = allPalettes().some(other => other.id !== palette.id && other.name.toLowerCase() === name.toLowerCase());
+      if (save && name && !taken && name !== palette.name) {
+        palette.name = name;
+        savePalettes();
+        labelButtons();
+        if (paletteState.active === palette.id) updatePaletteLabel(palette);
+      } else if (save && restoreFocus && (!name || taken)) {
+        input.setCustomValidity(name ? "Choose a name that is not already in use." : "Enter a palette name.");
+        input.reportValidity();
+        return;
+      }
+      input.onblur = null;
+      input.replaceWith(select);
+      rename.disabled = false;
+      if (restoreFocus) rename.focus({ preventScroll: true });
+    }
+    input.oninput = () => input.setCustomValidity("");
+    input.onblur = () => finish(true, false);
+    input.onkeydown = event => {
+      if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(event.key === "Enter", true);
+    };
+    input.focus({ preventScroll: true });
+    input.select();
+  };
+  remove.onclick = () => {
+    row.innerHTML = `<span class="palette-name" title=""></span>
+      <button class="button" type="button" data-cancel>Cancel</button>
+      <button class="button danger" type="button" data-confirm>Delete</button>`;
+    const prompt = row.querySelector(".palette-name");
+    prompt.textContent = prompt.title = `Delete ${palette.name}?`;
+    const cancel = row.querySelector("[data-cancel]");
+    cancel.onclick = () => {
+      row.replaceChildren(select, rename, remove);
+      remove.focus({ preventScroll: true });
+    };
+    row.querySelector("[data-confirm]").onclick = () => {
+      paletteState.custom = paletteState.custom.filter(item => item.id !== palette.id);
+      if (paletteState.active === palette.id) selectPalette("classic");
+      else savePalettes();
+      showPalettes();
+      $("#create-palette").focus({ preventScroll: true });
+    };
+    cancel.focus({ preventScroll: true });
+  };
+  return row;
 }
 function addPaletteColor() {
   const palette = paletteState.custom.find(item => item.id === paletteState.active);
