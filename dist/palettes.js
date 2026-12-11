@@ -21,6 +21,7 @@ let paletteFrame = 0;
 let paletteJob = false;
 let paletteRevision = 0;
 let paletteError = false;
+let paletteResult;
 
 function cleanColors(colors) {
   return [...new Set((Array.isArray(colors) ? colors : []).filter(color => typeof color === "string" && /^#[\da-f]{6}$/i.test(color)).map(color => color.toLowerCase()))];
@@ -49,12 +50,13 @@ function initPalettes() {
   };
   paletteState.active = activePalette().id;
   renderPalette();
-  $("#palette").addEventListener("wheel", event => {
-    const strip = event.currentTarget;
-    if (strip.scrollWidth <= strip.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-    event.preventDefault();
-    strip.scrollLeft += event.deltaY;
-  }, { passive: false });
+  $("#palette").addEventListener("wheel", scrollPaletteSwatches, { passive: false });
+}
+function scrollPaletteSwatches(event) {
+  const strip = event.currentTarget;
+  if (strip.scrollWidth <= strip.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  event.preventDefault();
+  strip.scrollLeft += event.deltaY;
 }
 function updatePaletteLabel(palette) {
   const toggle = $("#palette-toggle");
@@ -99,7 +101,15 @@ function selectPalette(id) {
   savePalettes();
   $("#palette").scrollLeft = 0;
   renderPalette();
-  if (id === "canvas") refreshCanvasPalette();
+  if (id === "canvas") queueCanvasPalette();
+}
+function createCustomPalette(colors = []) {
+  const used = new Set(allPalettes().map(palette => palette.name.toLowerCase()));
+  let number = paletteState.custom.length + 1;
+  while (used.has(`palette ${number}`)) number++;
+  const id = "custom-" + newId();
+  paletteState.custom.push({ id, name: `Palette ${number}`, colors });
+  selectPalette(id);
 }
 function showPalettes() {
   showModal("Palettes", `
@@ -128,12 +138,7 @@ function showPalettes() {
   }
   renderIcons($("#palette-custom-options"));
   $("#create-palette").onclick = () => {
-    const used = new Set(allPalettes().map(palette => palette.name.toLowerCase()));
-    let number = paletteState.custom.length + 1;
-    while (used.has(`palette ${number}`)) number++;
-    const id = "custom-" + newId();
-    paletteState.custom.push({ id, name: `Palette ${number}`, colors: [] });
-    selectPalette(id);
+    createCustomPalette();
     modal.close();
   };
 }
@@ -216,42 +221,56 @@ function customPaletteRow(palette, select) {
   };
   return row;
 }
-function addPaletteColor() {
-  const palette = paletteState.custom.find(item => item.id === paletteState.active);
-  if (!palette) { chooseColor(false); return; }
-  showModal("Add palette color", '<div class="field"><label for="palette-color">Color</label><input id="palette-color" name="color" type="color"></div>', {
-    label: "Add color", onSubmit: values => {
-      const color = values.get("color");
-      if (!palette.colors.includes(color)) {
-        palette.colors.push(color);
-        savePalettes();
-        renderPalette();
-      }
-      setColor(color);
-    },
-  });
-  $("#palette-color").value = foreground;
+function addColorToPalette(id, color) {
+  const palette = allPalettes().find(item => item.id === id);
+  if (!palette) return;
+  if (!palette.id.startsWith("custom-")) {
+    createCustomPalette(cleanColors([...palette.colors, color]));
+  } else if (!palette.colors.includes(color)) {
+    palette.colors.push(color);
+    savePalettes();
+    if (paletteState.active === id) renderPalette();
+  }
+}
+
+function currentCanvasColors(limit) {
+  if (paletteResult?.revision !== paletteRevision || paletteResult.limit < limit) return null;
+  return paletteResult.colors.slice(0, limit);
 }
 
 function refreshCanvasPalette() {
-  if (paletteState.active !== "canvas" || !current) return;
+  if (!current) return;
   paletteRevision++;
+  updateColorPickerSwatches();
   queueCanvasPalette();
 }
+function canvasPaletteDemand() {
+  return Math.max(paletteState.active === "canvas" ? paletteState.canvasLimit : 0, colorPickerCanvasLimit());
+}
 function queueCanvasPalette() {
-  if (paletteJob || paletteFrame || paletteError || paletteState.active !== "canvas") return;
+  const demand = canvasPaletteDemand();
+  if (!current || !demand || paletteError) return;
+  const colors = currentCanvasColors(demand);
+  if (colors) {
+    if (paletteState.active === "canvas") {
+      canvasColors = colors.slice(0, paletteState.canvasLimit);
+      renderPalette();
+    }
+    updateColorPickerSwatches();
+    return;
+  }
+  if (paletteJob || paletteFrame) return;
   paletteFrame = requestAnimationFrame(() => {
     paletteFrame = 0;
-    if (paletteState.active !== "canvas") return;
+    const limit = canvasPaletteDemand();
+    if (!limit) return;
     try {
       if (!paletteWorker) {
         paletteWorker = new Worker("palette-worker.js");
         paletteWorker.onmessage = ({ data }) => {
           paletteJob = false;
-          if (paletteState.active !== "canvas") return;
-          if (data.revision !== paletteRevision) { queueCanvasPalette(); return; }
-          canvasColors = data.colors;
-          renderPalette();
+          if (data.revision === paletteRevision) paletteResult = data;
+          queueCanvasPalette();
         };
         paletteWorker.onerror = () => {
           paletteWorker.terminate();
@@ -259,15 +278,17 @@ function queueCanvasPalette() {
           paletteJob = false;
           paletteError = true;
           if (paletteState.active === "canvas") renderPalette();
+          updateColorPickerSwatches();
         };
       }
       const pixels = capture().data;
       paletteJob = true;
-      paletteWorker.postMessage({ pixels, limit: paletteState.canvasLimit, revision: paletteRevision }, [pixels.buffer]);
+      paletteWorker.postMessage({ pixels, limit, revision: paletteRevision }, [pixels.buffer]);
     } catch {
       paletteJob = false;
       paletteError = true;
-      renderPalette();
+      if (paletteState.active === "canvas") renderPalette();
+      updateColorPickerSwatches();
     }
   });
 }

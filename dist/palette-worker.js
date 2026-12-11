@@ -104,5 +104,5 @@ function dominantColors(pixels, limit) {
 }
 
 self.onmessage = ({ data: { pixels, limit, revision } }) => {
-  self.postMessage({ colors: dominantColors(pixels, limit), revision });
+  self.postMessage({ colors: dominantColors(pixels, limit), limit, revision });
 };

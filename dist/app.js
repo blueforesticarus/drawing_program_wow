@@ -43,7 +43,6 @@ let curve;
 let polygon;
 let textEdit;
 let copied;
-let colorTarget;
 let screenPick;
 let renameEditor;
 let menuAnchor;
@@ -355,11 +354,11 @@ function updateColors() {
     redrawPreview();
   }
 }
-function setColor(color, secondary = false, remember = true) {
+function setColor(color, secondary = false) {
   if (secondary) background = color;
   else foreground = color;
   updateColors();
-  if (remember) rememberColors(color);
+  rememberColors(color);
 }
 function rgba(color) {
   return [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16), 255];
@@ -990,6 +989,7 @@ function showMenu(anchor, items) {
   popup.style.top = (rect.bottom + popup.offsetHeight < innerHeight ? rect.bottom + 3 : Math.max(4, rect.top - popup.offsetHeight - 3)) + "px";
 }
 function showModal(title, body, options = {}) {
+  closeColorPicker();
   dismissMenu();
   $("#modal-title").textContent = title;
   $("#modal-body").innerHTML = body;
@@ -1481,23 +1481,14 @@ const actions = {
   library: () => toggleLibrary(),
   themes: themeEditor,
   palettes: showPalettes,
-  "add-palette-color": addPaletteColor,
+  "add-palette-color": () => openColorPicker($(".custom-color"), { add: true }),
   downloads: showDownloads,
   help: showHelp,
-  foreground: () => chooseColor(false),
-  background: () => chooseColor(true),
+  foreground: () => openColorPicker($("#foreground")),
+  background: () => openColorPicker($("#background"), { secondary: true }),
   swap: () => { [foreground, background] = [background, foreground]; updateColors(); },
   "close-modal": () => modal.close(),
 };
-function chooseColor(secondary) {
-  colorTarget = secondary;
-  const input = $("#color-input");
-  input.value = secondary ? background : foreground;
-  if (input.showPicker) {
-    try { input.showPicker(); return; } catch {}
-  }
-  input.click();
-}
 function item(label, key, shortcut, disabled) { return [label, actions[key], shortcut, disabled]; }
 menus = {
   file: () => [item("New drawing", "new", "Ctrl+N"), item("Open JPG or GIF…", "open", "Ctrl+O"), item("Duplicate drawing", "duplicate"), item("Rename drawing…", "rename"), [], item("Export image…", "export", "Ctrl+S")],
@@ -1518,6 +1509,7 @@ for (const [name, label, key] of tools) {
 }
 $("#tools").insertAdjacentHTML("beforeend", '<button type="button" data-action="clear" aria-label="Clear frame" title="Clear frame · Undo with Ctrl / ⌘ + Z"><span data-icon="clear"></span></button>');
 initPalettes();
+initColorPicker();
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) { if (!event.target.closest("#menu-popup")) dismissMenu(); return; }
@@ -1542,8 +1534,6 @@ $("#palette").addEventListener("contextmenu", event => {
   const color = event.target.closest("[data-color]")?.dataset.color;
   if (color) { event.preventDefault(); setColor(color, true); }
 });
-$("#color-input").addEventListener("input", event => setColor(event.target.value, colorTarget, false));
-$("#color-input").addEventListener("change", event => setColor(event.target.value, colorTarget));
 $("#size").addEventListener("change", event => { sizes[tool] = Number(event.target.value); });
 $("#file-input").addEventListener("change", event => {
   const file = event.target.files[0];

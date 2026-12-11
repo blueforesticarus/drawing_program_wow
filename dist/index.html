@@ -16,6 +16,7 @@
 <script src="canvas-tools.js" defer></script>
 <script src="icons.js" defer></script>
 <script src="palettes.js" defer></script>
+<script src="color-picker.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -123,8 +124,8 @@
   </section>
   <section class="palette-bar" aria-label="Drawing colors">
     <div class="color-pair">
-      <button id="foreground" data-action="foreground" aria-label="Edit primary color" title="Primary color (left click)"></button>
-      <button id="background" data-action="background" aria-label="Edit secondary color" title="Secondary color (right click)"></button>
+      <button id="foreground" data-action="foreground" aria-label="Edit primary color" aria-haspopup="dialog" aria-controls="color-picker" aria-expanded="false" title="Primary color (left click)"></button>
+      <button id="background" data-action="background" aria-label="Edit secondary color" aria-haspopup="dialog" aria-controls="color-picker" aria-expanded="false" title="Secondary color (right click)"></button>
     </div>
     <button class="icon-button swap" data-action="swap" title="Swap colors (X)" aria-label="Swap colors"><span data-icon="swap"></span></button>
     <div class="palette-group">
@@ -132,7 +133,7 @@
       <div id="palette" class="palette" role="group" aria-label="Palette colors"></div>
       <span id="palette-empty" class="note" hidden></span>
     </div>
-    <button class="custom-color" data-action="add-palette-color" title="Add a palette color" aria-label="Add a palette color"><span data-icon="plus"></span></button>
+    <button class="custom-color" data-action="add-palette-color" title="Add a palette color" aria-label="Add a palette color" aria-haspopup="dialog" aria-controls="color-picker" aria-expanded="false"><span data-icon="plus"></span></button>
   </section>
   <footer class="statusbar">
     <div class="transport">
@@ -163,7 +164,26 @@
 <div id="frame-preview" aria-hidden="true" hidden><img alt=""><span></span></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <input id="file-input" type="file" accept="image/jpeg,image/gif,.jpg,.jpeg,.gif" hidden>
-<input id="color-input" class="color-input" aria-label="Custom color" type="color">
+<form id="color-picker" class="color-picker" role="dialog" aria-labelledby="color-picker-title" hidden>
+  <header class="color-picker-heading">
+    <h2 id="color-picker-title">Color</h2>
+    <button id="color-picker-close" class="icon-button" type="button" aria-label="Cancel color" title="Cancel (Esc)"><span data-icon="close"></span></button>
+  </header>
+  <div id="color-wheel" class="color-wheel" tabindex="0" role="group" aria-label="Hue ring and saturation/value triangle" aria-describedby="color-wheel-keys">
+    <canvas width="200" height="200" aria-hidden="true"></canvas>
+    <span id="hue-marker" class="color-marker" aria-hidden="true"></span>
+    <span id="triangle-marker" class="color-marker" aria-hidden="true"></span>
+  </div>
+  <span id="color-wheel-keys" hidden>Use left and right for saturation, up and down for brightness, and Shift with the arrow keys for hue.</span>
+  <div class="color-picker-value">
+    <span id="color-picker-sample" aria-hidden="true"></span>
+    <label for="color-picker-hex">Hex</label>
+    <input id="color-picker-hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" required>
+    <button id="color-picker-apply" class="button primary" type="submit">Apply</button>
+  </div>
+  <div class="color-picker-colors"><span>History</span><div id="picker-history" class="picker-swatches" role="group" aria-label="History colors"></div></div>
+  <div class="color-picker-colors"><span>Canvas</span><div id="picker-canvas" class="picker-swatches" role="group" aria-label="Canvas colors"></div></div>
+</form>
 <dialog id="modal"><form id="modal-form" method="dialog">
   <header class="modal-head"><h2 id="modal-title"></h2><button class="icon-button" type="button" data-action="close-modal" title="Close" aria-label="Close"><span data-icon="close"></span></button></header>
   <div id="modal-body" class="modal-body"></div>
