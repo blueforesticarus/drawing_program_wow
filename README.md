@@ -4,6 +4,14 @@ dp-wow is a browser and desktop drawing app with GIF animation, themes, and a lo
 
 [Open dp-wow](https://pixel-desk-studio.surprisingspruce64.chatgpt.site/)
 
+## Self-hosting
+
+Serve the contents of `dist/` with any static web server. Keep the directory structure intact so that the app can load its bundled fonts, icons, and desktop downloads. The web app needs no build step, backend, or account. Drawings and themes are stored in each browser. The optional Google Fonts browser fetches previews and imported fonts from Google.
+
+- [`dist/mark.svg`](dist/mark.svg) is the app logo.
+- [`dist/wordmark.svg`](dist/wordmark.svg) is the name graphic.
+- [`dist/icons.png`](dist/icons.png) is the default interface sprite sheet. It has eight columns and six rows in the order shown under **Themes → Icon layout**. A replacement can use any image resolution with the same grid. The download button exports the original image at its original resolution.
+
 ## Nix
 
 The flake provides the desktop package and the development shell on x86-64 and ARM64 Linux and macOS.

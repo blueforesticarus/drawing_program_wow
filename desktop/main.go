@@ -154,7 +154,7 @@ func saveFile(name string, body io.Reader) (string, error) {
 	name = strings.Trim(name, " .")
 	ext := filepath.Ext(name)
 	switch strings.ToLower(ext) {
-	case ".jpg", ".jpeg", ".gif", ".json":
+	case ".jpg", ".jpeg", ".gif", ".json", ".png", ".webp", ".svg":
 	default:
 		return "", errors.New("unsupported export type")
 	}

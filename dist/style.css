@@ -27,6 +27,7 @@
   --muted: #6f6682;
   --border: #d9d1e6;
   --paper: #ffffff;
+  --icon-sheet: url("icons.png");
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -39,8 +40,17 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 button:not(:disabled):hover { background: var(--accent-soft); color: var(--accent-ink); }
 h2 { font-size: .875rem; font-weight: 700; margin: 0; }
 [data-icon] { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; vertical-align: middle; flex: none; }
-[data-icon] svg, [data-icon] img { image-rendering: pixelated; width: 100%; height: 100%; object-fit: contain; }
-[data-icon] svg { fill: currentColor; stroke: none; image-rendering: pixelated; }
+.icon-sprite {
+  width: 100%; height: 100%; image-rendering: pixelated;
+  background: currentColor;
+  -webkit-mask: var(--icon-sheet) var(--sprite-x) var(--sprite-y) / var(--sprite-size) no-repeat;
+  mask: var(--icon-sheet) var(--sprite-x) var(--sprite-y) / var(--sprite-size) no-repeat;
+}
+[data-custom-icons] .icon-sprite, #sprite-layout .icon-sprite {
+  background: var(--icon-sheet) var(--sprite-x) var(--sprite-y) / var(--sprite-size) no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
 .desk { height: 100vh; height: 100dvh; min-height: 250px; display: grid; grid-template-rows: auto minmax(0, 1fr) 24px auto 28px; overflow: hidden; }
 .menubar { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 9px; padding: 0 12px; }
 #menus { display: flex; gap: 2px; }
@@ -144,6 +154,12 @@ dialog::backdrop { background: #261d4169; }
 .theme-colors input { width: 32px; height: 26px; padding: 1px; }
 .theme-row { display: flex; gap: 7px; align-items: end; flex-wrap: wrap; }
 .theme-row > .field { flex: 1 1 148px; }
+.sprite-settings { border: 1px solid var(--border); margin: 0; min-width: 0; display: grid; gap: 6px; }
+.sprite-settings summary { cursor: pointer; }
+#sprite-layout { display: grid; gap: 1px; margin-top: 6px; background: var(--border); border: 1px solid var(--border); }
+.sprite-cell { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 3px 1px; min-width: 0; background: var(--surface); }
+.sprite-cell [data-icon] { width: 19px; height: 19px; background: #f3f1f4; }
+.sprite-cell small { text-align: center; font-size: .6875rem; overflow-wrap: anywhere; }
 .download-list { display: grid; gap: 7px; }
 .download-link { display: grid; grid-template-columns: 21px 1fr auto; }
 .download-link:hover { color: var(--accent-ink); background: var(--accent-soft); }

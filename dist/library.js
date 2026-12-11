@@ -4,10 +4,11 @@ window.DrawingStore = (() => {
   const prefix = "pixel-desk:journal:";
   const fallbackPrefix = "pixel-desk:drawing:";
   let database;
-  function transaction(mode, operation) {
+  let themeDatabase;
+  function transaction(mode, operation, connection = database, storeName = "drawings") {
     return new Promise((resolve, reject) => {
-      const tx = database.transaction("drawings", mode);
-      const request = operation(tx.objectStore("drawings"));
+      const tx = connection.transaction(storeName, mode);
+      const request = operation(tx.objectStore(storeName));
       tx.oncomplete = () => resolve(request.result);
       tx.onabort = tx.onerror = () => reject(tx.error || request.error);
     });
@@ -32,6 +33,27 @@ window.DrawingStore = (() => {
   }
   function remove(key) {
     try { localStorage.removeItem(key); } catch {}
+  }
+  function openThemeDatabase() {
+    return themeDatabase ??= new Promise((resolve, reject) => {
+      const request = indexedDB.open("pixel-desk-themes", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("themes");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = request.onblocked = () => reject(request.error);
+    });
+  }
+  async function readTheme() {
+    const local = get("pixel-desk:theme");
+    if (local) return local;
+    try { return await transaction("readonly", store => store.get("active"), await openThemeDatabase(), "themes"); }
+    catch { return null; }
+  }
+  async function writeTheme(theme) {
+    try {
+      await transaction("readwrite", store => store.put(theme, "active"), await openThemeDatabase(), "themes");
+      remove("pixel-desk:theme");
+      return true;
+    } catch { return false; }
   }
   async function open() {
     try {
@@ -70,5 +92,5 @@ window.DrawingStore = (() => {
       return persisted || journaled;
     }
   }
-  return { open, write, set, get };
+  return { open, write, set, get, readTheme, writeTheme };
 })();
