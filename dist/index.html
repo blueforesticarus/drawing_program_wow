@@ -18,7 +18,10 @@
 <body>
 <div class="desk">
   <header class="menubar">
-    <div class="brand" title="drawing program wow"><img class="wordmark" src="wordmark.svg" alt="dp-wow" width="64" height="23"></div>
+    <button class="brand" data-action="downloads" title="Download desktop app" aria-label="Download desktop app">
+      <img src="mark.svg" width="24" height="24" alt="">
+      <img class="wordmark" src="wordmark.svg" alt="dp-wow" width="64" height="23">
+    </button>
     <nav id="menus" aria-label="Editor menus">
       <button data-menu="file" aria-expanded="false">File</button>
       <button data-menu="edit" aria-expanded="false">Edit</button>
@@ -38,7 +41,6 @@
     <button id="library-toggle" class="library-toggle" data-action="library" aria-controls="library" aria-expanded="true" title="Drawings"><span data-icon="library"></span><span class="header-label">Drawings</span></button>
     <div class="top-actions">
       <button data-action="themes" title="Themes" aria-label="Themes"><span data-icon="theme"></span><span class="header-label">Themes</span></button>
-      <button class="app-icon" data-action="downloads" title="Download desktop app" aria-label="Download desktop app"><img src="mark.svg" width="26" height="26" alt=""></button>
     </div>
   </header>
   <main class="workbench">
@@ -117,11 +119,11 @@
   <footer class="statusbar">
     <div class="transport">
       <div class="play-group">
-        <button id="play-button" class="icon-button" data-action="play-frames" aria-label="Play animation" title="Play or pause animation"><span data-icon="play"></span></button>
+        <button id="play-button" class="icon-button" data-action="play-frames" aria-label="Play animation" aria-keyshortcuts="Space" title="Play or pause animation (Space)"><span data-icon="play"></span></button>
         <div id="speed-popover" class="speed-popover"><label for="frame-speed">Playback speed</label><div><input id="frame-speed" type="number" min="1" max="100" step="any" value="12" aria-label="Playback speed in frames per second"> fps</div></div>
       </div>
-      <button class="icon-button" data-action="prev-frame" aria-label="Previous frame" title="Previous frame · Shift-click for keyframe"><span data-icon="prev"></span></button>
-      <button class="icon-button" data-action="next-frame" aria-label="Next frame" title="Next frame · Shift-click for keyframe"><span data-icon="next"></span></button>
+      <button class="icon-button" data-action="prev-frame" aria-label="Previous frame" aria-keyshortcuts="," title="Previous frame (,) · Shift-click for keyframe"><span data-icon="prev"></span></button>
+      <button class="icon-button" data-action="next-frame" aria-label="Next frame" aria-keyshortcuts="." title="Next frame (.) · Shift-click for keyframe"><span data-icon="next"></span></button>
       <span class="divider"></span>
       <button id="lightbox-toggle" class="icon-button" aria-label="Toggle lightbox" aria-pressed="false" title="Lightbox · Drag horizontally to change opacity"><span data-icon="lightbox"></span></button>
       <label class="timeline-number lightbox-value"><input id="lightbox-opacity" type="number" min="0" max="100" value="75" aria-label="Lightbox opacity">%</label>

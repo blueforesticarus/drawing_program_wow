@@ -12,7 +12,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -71,6 +73,25 @@ func main() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, name)
 	})
+	mux.HandleFunc("POST /__desktop/download/{package}", func(w http.ResponseWriter, r *http.Request) {
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Pixel-Desk")), []byte(token)) != 1 {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		file := r.PathValue("package")
+		switch file {
+		case "dp-wow-macos.zip", "dp-wow-windows-x64.zip", "dp-wow-linux-amd64.deb":
+		default:
+			http.NotFound(w, r)
+			return
+		}
+		url := "https://pixel-desk-studio.surprisingspruce64.chatgpt.site/downloads/" + file
+		if err := openBrowser(url); err != nil {
+			http.Error(w, "Could not open the browser", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.Handle("/", http.FileServerFS(content))
 	server := &http.Server{
 		ReadHeaderTimeout: 5 * time.Second,
@@ -101,6 +122,23 @@ func main() {
 	if err := runWindow("http://" + listenAddress + "/"); err != nil {
 		showError(err.Error())
 	}
+}
+
+func openBrowser(url string) error {
+	var command *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		command = exec.Command("open", url)
+	case "windows":
+		command = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
+	default:
+		command = exec.Command("xdg-open", url)
+	}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	go command.Wait()
+	return nil
 }
 
 func saveFile(name string, body io.Reader) (string, error) {

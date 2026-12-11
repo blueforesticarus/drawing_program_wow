@@ -340,7 +340,9 @@ function setCanvasSize(width, height) {
 function fitCanvas() {
   autoFit = true;
   const pad = stagePadding() * 2 + 1;
-  zoom = Math.max(.05, Math.min(1, (viewport.clientWidth - pad) / art.width, (viewport.clientHeight - pad) / art.height));
+  const availableWidth = Math.max(1, viewport.clientWidth - pad);
+  const availableHeight = Math.max(1, viewport.clientHeight - pad);
+  zoom = Math.min(availableWidth / art.width, availableHeight / art.height);
   updateZoom();
 }
 function stagePadding() { return parseInt(getComputedStyle($(".stage")).getPropertyValue("--stage-pad"), 10) || 19; }
@@ -360,8 +362,13 @@ function updateZoom() {
 }
 function changeZoom(direction, point) {
   const levels = [.05,.125,.25,.5,.75,1,1.5,2,3,4,6,8,12,16];
-  const target = direction > 0 ? levels.find(value => value > zoom + .001) : levels.findLast(value => value < zoom - .001);
-  if (!target) return;
+  const presetLimit = levels.at(-1);
+  let target = direction > 0 ? levels.find(value => value > zoom + .001) : levels.findLast(value => value < zoom - .001);
+  if (zoom > presetLimit) {
+    const limit = maxSide * presetLimit / Math.max(art.width, art.height);
+    target = Math.min(limit, Math.max(presetLimit, zoom * (direction > 0 ? 1.5 : 1 / 1.5)));
+  }
+  if (!target || target === zoom) return;
   const rect = viewport.getBoundingClientRect();
   autoFit = false;
   zoom = target;
@@ -379,7 +386,7 @@ function renderRulers() {
   ]) {
     const ruler = $(".ruler-" + axis);
     const start = origin - ruler.getBoundingClientRect()[prop];
-    const step = [5,10,20,50,100,200,500,1000].find(value => value * zoom >= 48) || 1000;
+    const step = [1,2,5,10,20,50,100,200,500,1000].find(value => value * zoom >= 48) || 1000;
     ruler.replaceChildren();
     for (let n = 0; n <= length; n += step) {
       const offset = start + n * zoom;
@@ -1265,7 +1272,27 @@ function showDownloads() {
       <a class="download-link" href="downloads/dp-wow-windows-x64.zip" download><span data-icon="download"></span><strong>Windows</strong><small>x64 · ZIP</small></a>
       <a class="download-link" href="downloads/dp-wow-linux-amd64.deb" download><span data-icon="download"></span><strong>Linux</strong><small>Debian / Ubuntu x64 · DEB</small></a>
     </div>
-    <p class="note">Desktop builds are unsigned. Windows uses Microsoft Edge WebView2. Linux uses WebKitGTK 4.1.</p>`);
+    <p class="note">Desktop builds are unsigned. Windows uses Microsoft Edge WebView2. Linux uses WebKitGTK 4.1.</p>
+    <p id="download-status" class="note" role="status" hidden></p>`);
+  if (window.pixelDeskDesktop) {
+    for (const link of $("#modal-body").querySelectorAll(".download-link")) {
+      link.addEventListener("click", async event => {
+        event.preventDefault();
+        const status = $("#download-status");
+        const file = link.getAttribute("href").split("/").pop();
+        try {
+          const response = await fetch("/__desktop/download/" + file, {
+            method: "POST", headers: { "X-Pixel-Desk": window.pixelDeskDesktop },
+          });
+          if (!response.ok) throw new Error();
+          status.textContent = "Opened the download in your browser.";
+        } catch {
+          status.textContent = "The download could not be opened in your browser.";
+        }
+        status.hidden = false;
+      });
+    }
+  }
 }
 function showHelp() {
   showModal("Keyboard shortcuts", '<dl class="shortcuts">' + [
@@ -1273,7 +1300,7 @@ function showHelp() {
     ["Undo / Redo","Ctrl / ⌘ + Z / Shift + Z"],["Cut / Copy / Paste","Ctrl / ⌘ + X / C / V"],
     ["Select all","Ctrl / ⌘ + A"],["Clear pixels inside selection","Delete"],["Apply paste or shape","Enter"],
     ["Apply text","Ctrl / ⌘ + Enter"],["Clear the mask or cancel","Esc"],["Constrain a line or shape","Shift + drag"],
-    ["Next / previous frame","Space / Shift + Space"],["Jump to a keyframe","Shift + click seek"],
+    ["Play / pause animation","Space"],["Previous / next frame",", / ."],["Jump to a keyframe","Shift + click seek"],
     ["Swap colors","X"],["Zoom","+/−"], ...tools.map(([, label, key]) => [label, key]),
   ].map(([label, key]) => "<dt>" + label + "</dt><dd>" + key + "</dd>").join("") + "</dl>");
 }
@@ -1436,9 +1463,15 @@ document.addEventListener("paste", event => {
 });
 document.addEventListener("keydown", event => {
   if (modal.open || event.target.matches("input,textarea,select,[contenteditable=true]")) return;
-  if (!ready || busy) return;
+  if (!ready) return;
   const key = event.key.toLowerCase();
   const command = event.ctrlKey || event.metaKey;
+  if (key === " " && !command && !event.altKey) {
+    event.preventDefault();
+    if (!event.repeat) playFrames();
+    return;
+  }
+  if (busy) return;
   const shortcuts = { n:"new",o:"open",s:"export",z:event.shiftKey ? "redo" : "undo",y:"redo",x:"cut",c:"copy",a:"all" };
   if (command && shortcuts[key]) {
     event.preventDefault();
@@ -1455,9 +1488,9 @@ document.addEventListener("keydown", event => {
     else cancelTransient();
     return;
   }
-  if (key === " ") {
+  if (key === "," || key === ".") {
     event.preventDefault();
-    seekFrame(event.shiftKey ? -1 : 1);
+    seekFrame(key === "," ? -1 : 1);
     return;
   }
   if (key === "enter" && (floating || curve || polygon || textEdit) && (event.target === art || event.target === document.body)) {
@@ -1493,13 +1526,6 @@ document.addEventListener("visibilitychange", () => {
 });
 async function initialize() {
   applyTheme(theme);
-  if (window.pixelDeskDesktop) {
-    const appIcon = $(".app-icon");
-    appIcon.disabled = true;
-    appIcon.title = "drawing program wow";
-    appIcon.setAttribute("aria-label", appIcon.title);
-    delete appIcon.dataset.action;
-  }
   updateColors();
   setTool(tool);
   initTimeline();

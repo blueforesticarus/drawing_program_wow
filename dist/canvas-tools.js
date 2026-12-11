@@ -217,7 +217,11 @@ function initResizeHandles() {
 }
 function updateToolbarLayout() {
   const workbench = $(".workbench");
-  const needed = tool === "text" ? 324 : tool === "brush" || ["rectangle", "rounded", "ellipse", "polygon"].includes(tool) ? 277 : 250;
+  const settings = workbench.querySelector(".tool-settings");
+  const visibleSettings = Array.from(settings.children).filter(control => !control.hidden).length;
+  const toolHeight = Math.ceil($("#tools").childElementCount / 2) * 28 - 2;
+  const settingsHeight = tool === "text" ? 110 : visibleSettings * 46 + 10;
+  const needed = toolHeight + settingsHeight + 34;
   workbench.classList.toggle("compact-tools", workbench.clientHeight < needed);
 }
 function textFont(item, scale = 1) {
