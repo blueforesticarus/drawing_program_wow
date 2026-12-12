@@ -206,7 +206,7 @@ dialog::backdrop { background: #261d4169; }
 .canvas-text { position: absolute; z-index: 2; border: 1px dashed var(--accent); border-radius: 0; background: #ffffffb0; padding: 0; margin: 0; overflow: auto; resize: both; line-height: 1.15; min-height: 25px; }
 
 .menubar { min-height: 34px; gap: 4px; padding: 0 5px; min-width: 0; background: var(--surface); }
-.brand { display: flex; align-items: center; min-height: 29px; padding-inline: 3px; margin-right: 3px; flex: none; background: transparent; }
+.brand { display: flex; align-items: center; min-height: 29px; padding: 0; margin-right: 3px; flex: none; background: transparent; }
 .brand:not(:disabled):hover { background: var(--accent-soft); }
 .brand img { image-rendering: pixelated; }
 .wordmark { height: auto; max-width: 100%; }
