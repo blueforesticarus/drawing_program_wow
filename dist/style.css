@@ -206,9 +206,10 @@ dialog::backdrop { background: #261d4169; }
 .canvas-text { position: absolute; z-index: 2; border: 1px dashed var(--accent); border-radius: 0; background: #ffffffb0; padding: 0; margin: 0; overflow: auto; resize: both; line-height: 1.15; min-height: 25px; }
 
 .menubar { min-height: 34px; gap: 4px; padding: 0 5px; min-width: 0; background: var(--surface); }
-.brand { display: flex; align-items: center; gap: 3px; min-height: 29px; padding-inline: 3px; margin-right: 3px; flex: none; background: transparent; }
+.brand { display: flex; align-items: center; min-height: 29px; padding-inline: 3px; margin-right: 3px; flex: none; background: transparent; }
 .brand:not(:disabled):hover { background: var(--accent-soft); }
-.wordmark { object-fit: contain; max-width: 100%; }
+.brand img { image-rendering: pixelated; }
+.wordmark { height: auto; max-width: 100%; }
 .active-name { display: flex; align-items: center; gap: 7px; min-width: 0; margin-left: 3px; flex: 1; color: var(--muted); }
 .drawing-title { display: flex; align-items: center; min-width: 0; gap: 2px; }
 .active-name [data-icon] { width: 15px; height: 15px; }
@@ -328,7 +329,7 @@ input.inline-name[type=text] { min-height: 22px; width: min(21ch, 100%); min-wid
 }
 @media (max-width: 395px) {
   .quick-actions { display: none; }
-  .brand .wordmark { width: 56px; }
+  .brand .wordmark { width: 49px; }
   .transport { gap: 0; padding-right: 2px; }
   .transport .icon-button { min-width: 20px; }
   .transport .divider { margin-inline: 1px; }

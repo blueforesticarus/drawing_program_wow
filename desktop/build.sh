@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 output="$(realpath -m "${1:-/tmp/pixel-desk-build}")"
 mkdir -p "$output/windows-resources"
 bash stage-ui.sh
-rsvg-convert -w 256 -h 256 ../dist/mark.svg > "$output/windows-resources/dp-wow.png"
+python3 -B -c 'from pathlib import Path; from sys import argv; from package import make_ico; make_ico(Path(argv[1]), Path(argv[2]))' \
+  ../dist/mark.png "$output/windows-resources/dp-wow.ico"
 cp windows-resources.json "$output/windows-resources/resources.json"
 go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 --in "$output/windows-resources/resources.json" --out rsrc
 export CGO_ENABLED=0

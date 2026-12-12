@@ -1,10 +1,36 @@
 """Package the native binaries built from this checkout."""
+from io import BytesIO
 import os
 import shutil
 import struct
 import subprocess
 import sys
 from pathlib import Path
+
+from PIL import Image
+
+
+desktop_icon_sizes = (16, 24, 32, 48, 64, 128, 256)
+
+
+def icon_frames(icon, sizes):
+    with Image.open(icon) as source:
+        image = source.convert("RGBA")
+    return [image.resize((pixels, pixels), Image.Resampling.NEAREST) for pixels in sizes]
+
+
+def make_ico(icon, target):
+    frames = icon_frames(icon, desktop_icon_sizes)
+    frames[-1].save(target, format="ICO", sizes=[frame.size for frame in frames], append_images=frames[:-1])
+
+
+def install_linux_icons(icon, root):
+    icons = root / "share" / "icons" / "hicolor"
+    for frame in icon_frames(icon, desktop_icon_sizes):
+        pixels = frame.width
+        destination = icons / f"{pixels}x{pixels}" / "apps" / "pixel-desk.png"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        frame.save(destination)
 
 
 def universal_binary(intel, arm, target):
@@ -25,10 +51,11 @@ def universal_binary(intel, arm, target):
 
 def make_icns(icon, target):
     chunks = []
-    for pixels, kind in ((128, b"ic07"), (256, b"ic08"), (512, b"ic09"), (1024, b"ic10")):
-        png = subprocess.check_output([
-            "rsvg-convert", "-w", str(pixels), "-h", str(pixels), str(icon),
-        ])
+    sizes = (128, 256, 512, 1024)
+    for frame, kind in zip(icon_frames(icon, sizes), (b"ic07", b"ic08", b"ic09", b"ic10")):
+        buffer = BytesIO()
+        frame.save(buffer, format="PNG")
+        png = buffer.getvalue()
         chunks.append(struct.pack(">4sI", kind, 8 + len(png)) + png)
     output = b"".join(chunks)
     target.write_bytes(struct.pack(">4sI", b"icns", len(output) + 8) + output)
@@ -39,7 +66,7 @@ def package(build, dist):
     downloads.mkdir(exist_ok=True)
     stage = build / "package"
     stage.mkdir(exist_ok=True)
-    icon = dist / "mark.svg"
+    icon = dist / "mark.png"
     license_file = build / "THIRD-PARTY-NOTICES.txt"
 
     mac_stage = stage / "mac"
@@ -68,10 +95,11 @@ def package(build, dist):
     zip_package(win_stage, downloads / "dp-wow-windows-x64.zip", "dp-wow.exe", "Read me.txt", license_file.name)
 
     linux = stage / "linux"
-    for directory in ["DEBIAN", "usr/bin", "usr/share/applications", "usr/share/icons/hicolor/scalable/apps", "usr/share/doc/pixel-desk"]:
+    for directory in ["DEBIAN", "usr/bin", "usr/share/applications", "usr/share/doc/pixel-desk"]:
         (linux / directory).mkdir(parents=True, exist_ok=True)
     shutil.copy2(build / "pixel-desk-linux-amd64", linux / "usr/bin/pixel-desk")
-    shutil.copyfile(icon, linux / "usr/share/icons/hicolor/scalable/apps/pixel-desk.svg")
+    (linux / "usr/share/icons/hicolor/scalable/apps/pixel-desk.svg").unlink(missing_ok=True)
+    install_linux_icons(icon, linux / "usr")
     shutil.copyfile(license_file, linux / "usr/share/doc/pixel-desk/copyright")
     (linux / "usr/share/applications/pixel-desk.desktop").write_text("""[Desktop Entry]
 Type=Application

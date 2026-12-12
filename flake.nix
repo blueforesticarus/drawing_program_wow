@@ -15,6 +15,7 @@
       ];
       forEachSystem = make: lib.genAttrs systems (system: make nixpkgs.legacyPackages.${system});
       linuxLibraries = pkgs: [ pkgs.gtk3 pkgs.webkitgtk_4_1 ];
+      iconPython = pkgs: pkgs.python3.withPackages (python: [ python.pillow ]);
       src = lib.fileset.toSource {
         root = ./.;
         fileset = lib.fileset.difference (lib.fileset.unions [ ./desktop ./dist ]) (
@@ -41,8 +42,7 @@
             subPackages = [ "." ];
             ldflags = [ "-s" "-w" ];
 
-            nativeBuildInputs = lib.optionals isLinux [ pkgs.copyDesktopItems pkgs.wrapGAppsHook3 ]
-              ++ lib.optionals isDarwin [ pkgs.python3 pkgs.librsvg ];
+            nativeBuildInputs = [ (iconPython pkgs) ] ++ lib.optionals isLinux [ pkgs.copyDesktopItems pkgs.wrapGAppsHook3 ];
             buildInputs = lib.optionals isLinux (linuxLibraries pkgs);
             desktopItems = lib.optionals isLinux [ (pkgs.makeDesktopItem {
               name = "dp-wow";
@@ -62,15 +62,16 @@
               done < <(find vendor -type f -iname 'license*')
             '' + lib.optionalString isLinux ''
               mv "$out/bin/desktop" "$out/bin/dp-wow"
-              install -Dm644 ../dist/mark.svg "$out/share/icons/hicolor/scalable/apps/pixel-desk.svg"
+              python3 -B -c 'import sys; from pathlib import Path; from package import install_linux_icons; install_linux_icons(Path(sys.argv[1]), Path(sys.argv[2]))' \
+                ../dist/mark.png "$out"
             '' + lib.optionalString isDarwin ''
               bundle="$out/Applications/drawing program wow.app/Contents"
               mkdir -p "$bundle/MacOS" "$bundle/Resources"
               mv "$out/bin/desktop" "$bundle/MacOS/PixelDesk"
               ln -s "$bundle/MacOS/PixelDesk" "$out/bin/dp-wow"
               cp Info.plist "$bundle/Info.plist"
-              python3 -c 'import sys; from pathlib import Path; from package import make_icns; make_icns(Path(sys.argv[1]), Path(sys.argv[2]))' \
-                ../dist/mark.svg "$bundle/Resources/PixelDesk.icns"
+              python3 -B -c 'import sys; from pathlib import Path; from package import make_icns; make_icns(Path(sys.argv[1]), Path(sys.argv[2]))' \
+                ../dist/mark.png "$bundle/Resources/PixelDesk.icns"
             '';
             preFixup = lib.optionalString isLinux ''
               gappsWrapperArgs+=(
@@ -90,7 +91,7 @@
 
       devShells = forEachSystem (pkgs: {
         default = pkgs.mkShell ({
-          packages = with pkgs; [ go_1_25 nodejs python3 librsvg zip ]
+          packages = with pkgs; [ go_1_25 nodejs (iconPython pkgs) zip ]
             ++ lib.optionals stdenv.hostPlatform.isLinux [ dpkg xdg-utils ];
         } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           LD_LIBRARY_PATH = lib.makeLibraryPath (linuxLibraries pkgs);

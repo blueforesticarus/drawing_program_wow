@@ -14,8 +14,8 @@ Choose **Night Garden** in **Themes** for a tiled floral background across the i
 
 Serve the contents of `dist/` with any static web server. Keep the directory structure intact so that the app can load its bundled fonts, icons, and desktop downloads. The web app needs no build step, backend, or account. Drawings and themes are stored in each browser. The optional Google Fonts browser fetches previews and imported fonts from Google.
 
-- [`dist/mark.svg`](dist/mark.svg) is the app logo.
-- [`dist/wordmark.svg`](dist/wordmark.svg) is the name graphic.
+- [`dist/mark.png`](dist/mark.png) is the app logo.
+- [`dist/wordmark.png`](dist/wordmark.png) is the name graphic.
 - [`dist/icons.png`](dist/icons.png) is the default interface sprite sheet. It has eight columns and six rows in the order shown under **Themes → Icon layout**. A replacement can use any image resolution with the same grid. The download button exports the original image at its original resolution.
 
 ## Nix
@@ -45,4 +45,4 @@ bash desktop/stage-ui.sh
 (cd desktop && CGO_ENABLED=0 go run .)
 ```
 
-From Linux, `bash desktop/build.sh` builds the macOS and Windows ZIPs and the Debian package under `dist/downloads/`.
+From the Linux development shell, `bash desktop/build.sh` builds the macOS and Windows ZIPs and the Debian package under `dist/downloads/`. The packaging script uses Python with Pillow for nearest-neighbor icon scaling.
