@@ -17,9 +17,10 @@ const tools = [
   ["rounded", "Rounded rectangle", "U"], ["ellipse", "Ellipse", "O"], ["polygon", "Polygon", "G"],
   ["magnifier", "Magnifier", "Z"], ["hand", "Pan", "H"],
 ];
-const baseTheme = { preset: "Lavender", font: "", mono: "", colors: {}, spriteSheet: null, css: "" };
+const baseTheme = { preset: "Lavender", font: "", mono: "", colors: {}, spriteSheet: null, backgroundImage: null, css: "" };
 let theme = baseTheme;
 let themeIconURL;
+let themeBackgroundURL;
 const shapes = new Set(["line", "curve", "rectangle", "rounded", "ellipse", "polygon"]);
 const brushTools = new Set(["pencil", "brush", "eraser", "spray"]);
 const defaults = { pencil: 1, brush: 8, eraser: 12, spray: 20 };
@@ -1177,7 +1178,21 @@ const presets = {
   Terminal: { header:"#13241e","header-text":"#dcfbe6",accent:"#367858","accent-soft":"#d9f4e4","accent-ink":"#1b5c3c",panel:"#e9f1eb",surface:"#f6fdf8",workspace:"#d7e9dc",grid:"#aac4b2",text:"#173628",muted:"#4d6b5a",border:"#bdcfc4",paper:"#ffffff" },
   Midnight: { header:"#191824","header-text":"#fbf3ff",accent:"#8a69da","accent-soft":"#3d3155","accent-ink":"#e2cdff",panel:"#252335",surface:"#302d42",workspace:"#1f1d2b",grid:"#4a415d",text:"#f5ecff",muted:"#beb2d1",border:"#4b4462",paper:"#ffffff" },
   Peach: { header:"#43272a","header-text":"#fff6ec",accent:"#ac4c49","accent-soft":"#ffe3d9","accent-ink":"#8a302e",panel:"#fff2e9",surface:"#fffaf5",workspace:"#f1dbd0",grid:"#dabaae",text:"#42282a",muted:"#795b5a",border:"#dfc3b8",paper:"#ffffff" },
+  "Night Garden": { header:"#211d21","header-text":"#f7e9ee",accent:"#dfa8b9","accent-soft":"#523a48","accent-ink":"#ffdeea",panel:"#292429",surface:"#322b31",workspace:"#252525",grid:"#64535d",text:"#f4e9ee",muted:"#cbbac3",border:"#60525b",paper:"#ffffff" },
 };
+const themeBackgrounds = {
+  "night-garden": { label: "Night Garden", file: "night-garden.webp" },
+};
+const presetBackgrounds = { "Night Garden": "night-garden" };
+
+async function readThemeBackground(source) {
+  const image = typeof source === "string" ? iconDataBlob(source) : source;
+  if (!(image instanceof Blob) || !Object.hasOwn(iconImageExtensions, image.type)) throw new Error("Unsupported background image");
+  const decoded = await loadIconImage(image);
+  if (!decoded.naturalWidth || !decoded.naturalHeight) throw new Error("Empty background image");
+  return image;
+}
+
 function normalizeTheme(value) {
   const input = value && typeof value === "object" ? value : {};
   const clean = { ...baseTheme, colors: {} };
@@ -1189,6 +1204,8 @@ function normalizeTheme(value) {
     if (Object.hasOwn(colorFields, key) && /^#[0-9a-f]{6}$/i.test(value)) clean.colors[key] = value;
   }
   if (input.spriteSheet?.blob instanceof Blob) clean.spriteSheet = input.spriteSheet;
+  const image = input.backgroundImage;
+  if (image === "none" || (typeof image === "string" && Object.hasOwn(themeBackgrounds, image)) || image instanceof Blob) clean.backgroundImage = image;
   return clean;
 }
 async function readTheme(value) {
@@ -1197,10 +1214,17 @@ async function readTheme(value) {
   else if (!clean.spriteSheet && value?.icons && typeof value.icons === "object") {
     clean.spriteSheet = await migrateIconSheet(value.icons, clean.colors.text || presets[clean.preset].text);
   }
+  if (typeof value?.backgroundImage === "string" && value.backgroundImage.startsWith("data:")) {
+    clean.backgroundImage = await readThemeBackground(value.backgroundImage);
+  }
   return clean;
 }
 async function themeJSON(value) {
-  return { ...value, spriteSheet: value.spriteSheet ? await iconDataURL(value.spriteSheet.blob) : null };
+  const [spriteSheet, backgroundImage] = await Promise.all([
+    value.spriteSheet ? iconDataURL(value.spriteSheet.blob) : null,
+    value.backgroundImage instanceof Blob ? iconDataURL(value.backgroundImage) : value.backgroundImage,
+  ]);
+  return { ...value, spriteSheet, backgroundImage };
 }
 async function saveTheme(value) {
   applyTheme(value);
@@ -1216,13 +1240,26 @@ function applyTheme(value) {
   const previousSheet = theme.spriteSheet;
   theme = normalizeTheme(value);
   const root = document.documentElement;
-  for (const [key, value] of Object.entries({ ...presets[theme.preset], ...theme.colors })) {
+  const colors = { ...presets[theme.preset], ...theme.colors };
+  for (const [key, value] of Object.entries(colors)) {
     root.style.setProperty("--" + key, value);
   }
   if (theme.font) root.style.setProperty("--ui-font", theme.font);
   else root.style.removeProperty("--ui-font");
   if (theme.mono) root.style.setProperty("--mono-font", theme.mono);
   else root.style.removeProperty("--mono-font");
+  const image = theme.backgroundImage ?? presetBackgrounds[theme.preset];
+  if (themeBackgroundURL) URL.revokeObjectURL(themeBackgroundURL);
+  themeBackgroundURL = image instanceof Blob ? URL.createObjectURL(image) : null;
+  const imageSource = themeBackgroundURL || themeBackgrounds[image]?.file;
+  root.toggleAttribute("data-theme-image", Boolean(imageSource));
+  if (imageSource) {
+    root.style.setProperty("--theme-image", `url("${imageSource}")`);
+    root.style.setProperty("--theme-panel-rgb", rgba(colors.panel).slice(0, 3).join(" "));
+    root.style.setProperty("--theme-surface-rgb", rgba(colors.surface).slice(0, 3).join(" "));
+  } else {
+    for (const name of ["--theme-image", "--theme-panel-rgb", "--theme-surface-rgb"]) root.style.removeProperty(name);
+  }
   $("#custom-style").textContent = theme.css;
   if (previousSheet !== theme.spriteSheet) {
     if (themeIconURL) URL.revokeObjectURL(themeIconURL);
@@ -1242,6 +1279,17 @@ function themeEditor() {
       <div class="field"><label for="theme-mono">Monospace font</label><input id="theme-mono" name="mono" placeholder="e.g. Consolas, monospace" maxlength="300"></div>
     </div>
     <div class="theme-colors">${Object.entries(colorFields).map(([key, label]) => '<label><input type="color" name="color-' + key + '">' + label + '</label>').join("")}</div>
+    <div class="theme-row">
+      <div class="field"><label for="theme-background">Background image</label><select id="theme-background">
+        <option value="">Preset default</option>
+        <option value="none">No image</option>
+        ${Object.entries(themeBackgrounds).map(([id, { label }]) => `<option value="${id}">${label}</option>`).join("")}
+        <option id="theme-background-custom" value="custom" hidden>Uploaded image</option>
+      </select></div>
+      <button type="button" class="button" id="background-upload">Upload image</button>
+      <input id="background-file" type="file" accept="${Object.keys(iconImageExtensions).join(",")}" hidden>
+    </div>
+    <p class="note" id="background-error" role="status" hidden></p>
     <fieldset class="sprite-settings">
       <legend>Icon sprite sheet</legend>
       <div class="theme-row">
@@ -1262,7 +1310,7 @@ function themeEditor() {
         </div>
       </details>
     </fieldset>
-    <div class="field"><label for="theme-css">Custom CSS</label><textarea id="theme-css" name="css" maxlength="100000" placeholder=".tool-grid button { border-radius: 0; }"></textarea></div>
+    <div class="field"><label for="theme-css">Custom CSS</label><textarea id="theme-css" name="css" maxlength="100000" placeholder=".desk { background-size: 320px; }"></textarea></div>
     <div class="theme-row">
       <button type="button" class="button" id="theme-import">Import JSON</button><button type="button" class="button" id="theme-export">Export JSON</button><button type="button" class="button" id="theme-reset">Restore defaults</button>
       <input id="theme-file" type="file" accept=".json,application/json" hidden>
@@ -1272,6 +1320,10 @@ function themeEditor() {
   const iconLayout = $("#sprite-layout");
   const iconStatus = $("#sprite-status");
   const themeSubmit = $("#modal-actions button[type=submit]");
+  const backgroundSelect = $("#theme-background");
+  const backgroundInput = $("#background-file");
+  const backgroundError = $("#background-error");
+  let uploadedBackground;
   let previewURL;
   let revision = 0;
   modal.addEventListener("close", () => {
@@ -1291,10 +1343,17 @@ function themeEditor() {
     $("#theme-font").value = working.font;
     $("#theme-mono").value = working.mono;
     $("#theme-css").value = working.css;
+    updateBackgroundField();
     for (const [key, value] of Object.entries({ ...presets[working.preset], ...working.colors })) {
       modal.querySelector('[name="color-' + key + '"]').value = value;
     }
     updateSheetPreview();
+  }
+  function updateBackgroundField() {
+    backgroundError.hidden = true;
+    if (working.backgroundImage instanceof Blob) uploadedBackground = working.backgroundImage;
+    $("#theme-background-custom").hidden = !uploadedBackground;
+    backgroundSelect.value = working.backgroundImage instanceof Blob ? "custom" : working.backgroundImage || "";
   }
   function collect(values = new FormData($("#modal-form"))) {
     const preset = values.get("preset");
@@ -1309,6 +1368,31 @@ function themeEditor() {
   $("#theme-preset").onchange = event => {
     working = { ...collect(), preset: event.target.value, colors: {} };
     fillTheme();
+  };
+  backgroundSelect.onchange = () => {
+    working.backgroundImage = backgroundSelect.value === "custom" ? uploadedBackground : backgroundSelect.value || null;
+    backgroundError.hidden = true;
+  };
+  $("#background-upload").onclick = () => backgroundInput.click();
+  backgroundInput.onchange = async () => {
+    const file = backgroundInput.files[0];
+    if (!file) return;
+    backgroundInput.value = "";
+    const request = ++revision;
+    themeSubmit.disabled = true;
+    try {
+      const image = await readThemeBackground(file);
+      if (request !== revision || !modal.open || !backgroundInput.isConnected) return;
+      working.backgroundImage = image;
+      updateBackgroundField();
+    } catch {
+      if (request === revision && modal.open) {
+        backgroundError.textContent = "Choose a readable PNG, SVG, GIF, WebP, or JPEG image.";
+        backgroundError.hidden = false;
+      }
+    } finally {
+      if (request === revision) themeSubmit.disabled = false;
+    }
   };
   $("#icon-download").onclick = async () => {
     try {
@@ -1347,6 +1431,7 @@ function themeEditor() {
     revision++;
     themeSubmit.disabled = false;
     working = normalizeTheme(baseTheme);
+    uploadedBackground = null;
     fillTheme();
   };
   $("#theme-export").onclick = async () => {
@@ -1368,6 +1453,7 @@ function themeEditor() {
       const value = await readTheme(imported);
       if (request !== revision || !modal.open || !iconInput.isConnected) return;
       working = value;
+      uploadedBackground = null;
       fillTheme();
     } catch {
       if (request === revision) iconStatus.textContent = "That theme file could not be read.";

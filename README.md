@@ -8,6 +8,8 @@ Click the eyedropper or press **I** to pick a screen color. Hold **Shift** to se
 
 Click the active palette’s name to switch palettes. **New palette** creates a numbered custom palette immediately. Use its pencil to rename it inline or its **×** to delete it. The primary and secondary swatches and the **+** button share a picker with a hue ring, a saturation and value triangle, a hex field, and History and Canvas swatches. Adding a color while a built-in palette is active creates a custom copy. **History** lists recent unique colors. **Canvas** lists the dominant colors of the active frame, merging near matches in Oklab and using the previous palette’s swatch count as its limit.
 
+Choose **Night Garden** in **Themes** for a tiled floral background across the interface. Use **Background image** to pair it with another preset or upload your own wallpaper. In **Custom CSS**, `.desk { background-size: 320px; }` changes the tile size.
+
 ## Self-hosting
 
 Serve the contents of `dist/` with any static web server. Keep the directory structure intact so that the app can load its bundled fonts, icons, and desktop downloads. The web app needs no build step, backend, or account. Drawings and themes are stored in each browser. The optional Google Fonts browser fetches previews and imported fonts from Google.

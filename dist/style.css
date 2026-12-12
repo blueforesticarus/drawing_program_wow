@@ -377,3 +377,9 @@ input.inline-name[type=text] { min-height: 22px; width: min(21ch, 100%); min-wid
 .font-card span { overflow-wrap: anywhere; }
 .font-card-name { font-size: 1rem; line-height: 1.15; }
 .font-card-detail { color: var(--muted); font-size: .75rem; }
+
+:where(:root[data-theme-image]) .desk { background: var(--workspace) var(--theme-image) center / clamp(230px, 34vw, 350px) repeat; }
+:where(:root[data-theme-image]) :is(.stage, .viewport) { background-color: transparent; }
+:where(:root[data-theme-image]) :is(.tools-panel, .library, .timeline, .palette-bar) { background-color: rgb(var(--theme-panel-rgb) / .62); }
+:where(:root[data-theme-image]) :is(.ruler, .ruler-corner) { background-color: rgb(var(--theme-panel-rgb) / .78); }
+:where(:root[data-theme-image]) :is(.menubar, .statusbar) { background-color: rgb(var(--theme-surface-rgb) / .7); }
